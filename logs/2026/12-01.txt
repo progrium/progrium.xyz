@@ -1,7 +1,7 @@
 🚀 minipg v0.4
 2026-12-01 · link · https://github.com/progrium/minipg/releases/tag/v0.4
 
-minipg is PostgreSQL as a single executable you use like SQLite: a `.pgdb` folder holds the whole database, and `minipg app.pgdb` opens a shell on it. This is a hardening release that follows a security review and rounds of testing on Linux, macOS and Windows hosts: image downloads are now verified, layer extraction and client auth are stricter, and Windows restarts and macOS paths are more reliable. Hosts without a hypervisor now fall back to hyper9's emulator instead of its unsandboxed native backend, and server memory now scales with `max_connections`.
+A hardening release for minipg, PostgreSQL as a single executable you use like SQLite. After a security review and testing on Linux, macOS and Windows, image downloads are now verified, layer extraction and client auth are stricter, and hosts without a hypervisor fall back to hyper9's emulator.
 
 -- 
 https://progrium.xyz/logs/2026/12-01

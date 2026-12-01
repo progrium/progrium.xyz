@@ -58,7 +58,7 @@
                 <div class="meta"><time datetime="2026-12-01">Dec 01</time> <span class="k">link</span></div>
                 <div class="e-body">
                   <h3><span class="emoji" aria-hidden="true">🚀</span> <a href="https://github.com/progrium/minipg/releases/tag/v0.4">minipg v0.4 ↗</a> <span class="src">github.com</span></h3>
-                  <p>minipg is PostgreSQL as a single executable you use like SQLite: a <code>.pgdb</code> folder holds the whole database, and <code>minipg app.pgdb</code> opens a shell on it. This is a hardening release that follows a security review and rounds of testing on Linux, macOS and Windows hosts: image downloads are now verified, layer extraction and client auth are stricter, and Windows restarts and macOS paths are more reliable. Hosts without a hypervisor now fall back to hyper9's emulator instead of its unsandboxed native backend, and server memory now scales with <code>max_connections</code>.</p>
+                  <p>A hardening release for minipg, PostgreSQL as a single executable you use like SQLite. After a security review and testing on Linux, macOS and Windows, image downloads are now verified, layer extraction and client auth are stricter, and hosts without a hypervisor fall back to hyper9's emulator.</p>
                   <a class="cont" href="/logs/2026/12-01">permalink</a>
                 </div>
               </article>
@@ -66,7 +66,7 @@
                 <div class="meta"><time datetime="2026-11-17">Nov 17</time> <span class="k">link</span></div>
                 <div class="e-body">
                   <h3><span class="emoji" aria-hidden="true">🚀</span> <a href="https://github.com/progrium/minipg/releases/tag/v0.3">minipg v0.3 ↗</a> <span class="src">github.com</span></h3>
-                  <p>minipg is PostgreSQL as a single executable you use like SQLite: a <code>.pgdb</code> folder holds the whole database, and <code>minipg app.pgdb</code> opens a shell on it. This release swaps the v86-in-a-webview runtime for hyper9, which runs Alpine's own Postgres binaries directly on the host's hypervisor, taking best case boot from 7 seconds to 800ms. It also adds a full SQLite-inspired CLI and defaults to Postgres 18, with other majors a flag away.</p>
+                  <p>minipg is PostgreSQL as a single executable you use like SQLite. This release swaps the v86-in-a-webview runtime for hyper9, which runs Alpine's own Postgres binaries directly on the host's hypervisor, taking best case boot from 7 seconds to 800ms.</p>
                   <a class="cont" href="/logs/2026/11-17">permalink</a>
                 </div>
               </article>
