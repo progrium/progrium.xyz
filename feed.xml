@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>progrium.xyz</title><link>https://progrium.xyz</link><atom:link href="https://progrium.xyz/feed.xml" rel="self" type="application/rss+xml"></atom:link><description>Jeff Lindsay, aka progrium. Simple tools that make computers more programmable.</description><language>en</language><item><title>Wanix Run</title><link>https://progrium.xyz/docs/wanix/run</link><guid isPermaLink="true">https://progrium.xyz/docs/wanix/run</guid><pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate><description>Design and protocol specification for Wanix Run, a portable execution and supervision system for tasks across different environments.</description><content:encoded><![CDATA[<p><strong>Design and protocol specification · Draft v0.1 · November 30, 2026</strong></p>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>progrium.xyz</title><link>https://progrium.xyz</link><atom:link href="https://progrium.xyz/feed.xml" rel="self" type="application/rss+xml"></atom:link><description>Jeff Lindsay, aka progrium. Simple tools that make computers more programmable.</description><language>en</language><item><title>🚀 minipg v0.4 ↗</title><link>https://progrium.xyz/logs/2026/12-01</link><guid isPermaLink="true">https://progrium.xyz/logs/2026/12-01</guid><pubDate>Tue, 01 Dec 2026 00:00:00 GMT</pubDate><content:encoded><![CDATA[<p><a href="https://github.com/progrium/minipg/releases/tag/v0.4">minipg v0.4</a></p><p>minipg is PostgreSQL as a single executable you use like SQLite: a <code>.pgdb</code> folder holds the whole database, and <code>minipg app.pgdb</code> opens a shell on it. This is a hardening release that follows a security review and rounds of testing on Linux, macOS and Windows hosts: image downloads are now verified, layer extraction and client auth are stricter, and Windows restarts and macOS paths are more reliable. Hosts without a hypervisor now fall back to hyper9's emulator instead of its unsandboxed native backend, and server memory now scales with <code>max_connections</code>.</p>
+]]></content:encoded></item><item><title>Wanix Run</title><link>https://progrium.xyz/docs/wanix/run</link><guid isPermaLink="true">https://progrium.xyz/docs/wanix/run</guid><pubDate>Mon, 30 Nov 2026 00:00:00 GMT</pubDate><description>Design and protocol specification for Wanix Run, a portable execution and supervision system for tasks across different environments.</description><content:encoded><![CDATA[<p><strong>Design and protocol specification · Draft v0.1 · November 30, 2026</strong></p>
 <p>Wanix Run is a portable execution and supervision system for programs running in different environments. Its central abstraction is a task: executable work described independently of the mechanism or location of execution. An executor realizes a Hyper9 namespace for a program, starts an ordinary process, and reports its lifecycle. Placement chooses an executor; supervision manages work over time.</p>
 <p>Run is useful as a standalone CLI and library, as a local process manager, and as the distributed execution layer of Wanix Grid. The same task interface can drive a native subprocess, a hardware-isolated Hyper9 process, a WASI runtime, a container, a browser Worker, or remote infrastructure. It does not pretend these environments have equivalent isolation, compatibility, or resource guarantees.</p>
 <p>This document consolidates the original task-placement notes and subsequent Wanix Run design discussion. It describes proposed contracts, not existing implementation guarantees. Examples use provisional syntax; requirements marked MUST or SHOULD describe the intended v1 behavior.</p>
@@ -5610,39 +5611,4 @@ was my favorite response.</p>
 <p>In the meantime, users continued to experience issues with the current implementation. These problems only got worse as it became more popular. For example, the biggest issue was that the namespace for tunnel names was too small. Users would get requests from old tunnels, and in rare cases tunnel names would get pulled out from under you while using them. This created confusion and a lot of emails and issue tickets, but it still worked with the occasional restart.</p>
 <p>I've used this constant stream of complaints, which has been going on for almost two years, to make sure I keep making progress on the new version. In fact, I'm pretty sure I needed it because of my lifestyle of abundant projects.</p>
 <p>Last week I finally <a href="/articles/2012/localtunnel-v2-available-in-beta">released a beta of the new version</a>. What's interesting is that it's a completely different architecture from what I started out with for the redesign. After the original unreleased prototype, there's been 3 major approaches to implementation. In the coming weeks I'm going to share a more technical history of the architecture of Localtunnel, leading up to a deep exploration of what I hope will be its final form.</p>
-]]></content:encoded></item><item><title>Localtunnel v2 available in beta</title><link>https://progrium.xyz/articles/2012/localtunnel-v2-available-in-beta</link><guid isPermaLink="true">https://progrium.xyz/articles/2012/localtunnel-v2-available-in-beta</guid><pubDate>Tue, 25 Dec 2012 00:00:00 GMT</pubDate><description>Localtunnel v2 rebuilt from scratch, with a new protocol and no SSH</description><content:encoded><![CDATA[<p>A few years back, I released <a href="http://localtunnel.com">Localtunnel</a> to make it super easy to expose a local web server to the Internet for demos and debugging. Since then, it's gotten a ton of use. A few people even copied it and tried to make a paid service around the idea. Luckily, Localtunnel will always be free and open source.</p>
-<p>With the release of <a href="http://j.mp/localtunnel-v2">Localtunnel v2</a>, it will not only remain competitive with similar services, but continue to be the innovator of the group. I'll post more on this later.</p>
-<p>For now, let's talk logistics. The current, soon-to-be-legacy Localtunnel stack includes the client that you install with Rubygems, and a server that runs on a host at Rackspace. These will continue to be available into 2013, but will be marked as deprecated. This means you should be making the switch to v2.</p>
-<p>Besides the fact v1 will eventually be shutdown, there are a number of reasons to switch to v2. Here are some of the major ones:</p>
-<ul>
-<li>It's actively maintained. Bug reports, pull requests, and service interruptions are dealt with promptly.</li>
-<li>No more mysterious requests from old tunnels. The subdomain namespace is much larger.</li>
-<li>Custom subdomains. The new client lets you pick a tunnel name on a first come, first served basis.</li>
-<li>Supports long-polling, HTTP streaming, and WebSocket upgrades. Soon general TCP tunneling.</li>
-<li>No SSH key to start using it. A minor annoyance setting up v1, but it doesn't exist in v2.</li>
-</ul>
-<p>One implementation detail that affects users is that the client is now written in Python. This means you won't use Rubygems to install it. Instead, you can use <code>easy_install</code> or <code>pip</code>.</p>
-<pre><code>$ easy_install localtunnel
-</code></pre>
-<p>On some systems, you may need to run this with <code>sudo</code>. If you don't have <code>easy_install</code>, first make sure you have Python installed:</p>
-<pre><code>$ python --version
-</code></pre>
-<p>Localtunnel requires Python 2.6 or later, which comes standard on most systems. If you don't have Python, you can <a href="http://wiki.python.org/moin/BeginnersGuide/Download">install it for your platform</a>. If <code>easy_install</code> isn't available after you install Python, you can install it with this bootstrap script:</p>
-<pre><code>$ curl http://peak.telecommunity.com/dist/ez_setup.py | python
-</code></pre>
-<p>Once you've installed Localtunnel with <code>easy_install</code>, it will be available as <code>localtunnel-beta</code>. This lets you keep the old client to use in case anything goes wrong with v2 during the beta. Eventually, it will be installed as <code>localtunnel</code>, but only after v1 is shutdown.</p>
-<p>Using <code>localtunnel-beta</code> is pretty much the same as before:</p>
-<pre><code>$ localtunnel-beta 8000
-  Thanks for trying localtunnel v2 beta!
-
-  Port 8000 is now accessible from http://fb0322605126.v2.localtunnel.com ...
-</code></pre>
-<p>Like I mentioned earlier, you can use a custom tunnel name if it's not being used:</p>
-<pre><code>$ localtunnel-beta -n foobar 8000
-  Thanks for trying localtunnel v2 beta!
-
-  Port 8000 is now accessible from http://foobar.v2.localtunnel.com ...
-</code></pre>
-<p>Keep in mind v2 is in active development. There might be some downtime while I work out operational bugs, but you can always use the old version if you run into problems.</p>
-<p>If you do run into any problems, you can <a href="http://twitter.com/progrium">ping me on Twitter</a>. If you get traceback you can <a href="https://github.com/progrium/localtunnel/issues">create an issue on Github</a>. If you have more in-depth questions or want to get involved in development, check out the <a href="https://groups.google.com/forum/#!forum/localtunnel">Localtunnel Google Group</a>.</p>
 ]]></content:encoded></item></channel></rss>
