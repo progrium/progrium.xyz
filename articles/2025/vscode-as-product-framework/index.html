@@ -54,10 +54,7 @@
             <br />
             Product Framework
           </h1>
-          <div class="byline">
-            <time datetime="2025-06-30">2025-06-30</time>
-            · 8 min · <span class="tags"><a href="/tags/devlog">devlog</a><a href="/tags/tractor">tractor</a><a href="/tags/apptron">apptron</a></span>
-          </div>
+          <div class="byline"><time datetime="2025-06-30">2025-06-30</time> · 8 min · <span class="tags"><a href="/tags/devlog">devlog</a><a href="/tags/tractor">tractor</a><a href="/tags/apptron">apptron</a></span></div>
           <div class="body">
             <p>Visual Studio Code is no longer just a developer tool. It’s now a highly malleable and embeddable product platform. Looking at it beyond a code editor, it's actually a general-purpose application shell with a familiar UI, plugin system, command framework, and cross-platform runtime. Recently it's been used as the platform for several major AI products, but more quietly it's also been used for much more, from cloud IDEs to domain-specific editors and internal dev tools.</p>
             <p>In this series of posts, I’ll show how I’ve been turning VS Code into a reusable module; something you can embed, extend, and ship as part of your own product.</p>
@@ -89,17 +86,9 @@
             <p>Thanks to VS Code's extensibility, there's a good chance the majority of what we'd want to change or add, we could do through extensions. This means changes to the codebase could at least be minimized to a few patches, making a full fork potentially unnecessary. We'd still need a build of VS Code we can configure and ideally embed in our application. It turns out there is a little known official option for this, but I'll have to explain some background on how it works.</p>
             <p>VS Code is an <a href="https://www.electronjs.org/">Electron</a> app, which means it's mostly a web frontend that runs inside a webview in a native window. That's essentially a browser window without the chrome that just runs VS Code. What can't run in the webview is run in Node.js outside the webview. Electron provides a framework for this with cross-platform APIs to common native functionality like webview windows, menus, etc. The webview frontend talks to the Node.js backend via RPC and that's generally how most Electron apps work.</p>
             <p>For VS Code, what runs outside the webview are subsystems for filesystem and shell access, the ability to run subprocesses for language servers, and extensions themselves that are typically run in a separate Node.js process. This will come up later.</p>
-            <p>
-              Despite being made to allow an app to be built with web technologies, most Electron apps become quite coupled to Electron and Node.js. When people started building cloud IDEs where Electron didn't make sense and you could just view the frontend in your browser, they couldn't use VS Code because of this coupling. Eventually, thanks to projects like 
-              <a href="https://github.com/gitpod-io/openvscode-server">openvscode-server</a>
-              , which patched VS Code to run as a normal web app in a Docker container, VS Code took many of these changes upstream and began to decouple VS Code from Electron.
-            </p>
+            <p>Despite being made to allow an app to be built with web technologies, most Electron apps become quite coupled to Electron and Node.js. When people started building cloud IDEs where Electron didn't make sense and you could just view the frontend in your browser, they couldn't use VS Code because of this coupling. Eventually, thanks to projects like <a href="https://github.com/gitpod-io/openvscode-server">openvscode-server</a>, which patched VS Code to run as a normal web app in a Docker container, VS Code took many of these changes upstream and began to decouple VS Code from Electron.</p>
             <h2>VS Code for the Web</h2>
-            <p>
-              This decoupling led to 
-              <a href="https://code.visualstudio.com/docs/setup/vscode-web">VS Code for the Web</a>
-              , a build target of VS Code that can run almost entirely in a webview or browser without the Node.js backend. Where openvscode-server decoupled it from Electron, VS Code for the Web even decoupled it from its own Node.js backend. In other words, it's a build of the VS Code editor that's just static files you can serve with any HTTP server.
-            </p>
+            <p>This decoupling led to <a href="https://code.visualstudio.com/docs/setup/vscode-web">VS Code for the Web</a>, a build target of VS Code that can run almost entirely in a webview or browser without the Node.js backend. Where openvscode-server decoupled it from Electron, VS Code for the Web even decoupled it from its own Node.js backend. In other words, it's a build of the VS Code editor that's just static files you can serve with any HTTP server.</p>
             <p>When compressed into a zip file, <strong>the result is an 18MB artifact that could be deployed or embedded anywhere</strong>. In fact, there is a public deployment of VS Code for the Web at <a href="https://vscode.dev/">vscode.dev</a>, and even a semi-secret version deployed for GitHub. While logged in to GitHub, if you hit period (.) while on any repository, you're taken to that repository opened in an instance of VS Code for the Web. This is different from a GitHub Codespace, which runs a full backend and development environment in the cloud, similar to what you can do with openvscode-server. The reason it's different gets at the core limitations of VS Code for the Web:</p>
             <ul>
               <li>No shell or direct filesystem access</li>
@@ -118,53 +107,15 @@
             <p>It becomes trivial enough to embed as a built-in editor for whatever application you're building. And it's extensible and malleable enough to become any number of different non-code editors, like a DAW for audio, or a CAD tool, or a game engine editor.</p>
             <p>In the following posts for this series, we'll build a cross-platform desktop code editor in Go using this approach. Effectively a clone of VS Code that you can use as a foundation for your own application, without all the baggage of building directly on a fork of the VS Code project.</p>
           </div>
-          <div class="reply-row">
-            <a class="key" href="https://github.com/progrium/progrium.xyz/discussions/2">reply on GitHub ↗</a>
-          </div>
+          <div class="reply-row"><a class="key" href="https://github.com/progrium/progrium.xyz/discussions/2">reply on GitHub ↗</a></div>
           <form class="nl nl-box" action="https://progrium.us13.list-manage.com/subscribe/post?u=0dda02db0663c0132866c08ae&amp;id=f964b318bd" method="post" aria-label="Newsletter">
             <p class="nl-lead">Once a month I send out a newsletter with a little of everything: new articles, the best of the logs, useful resources, and a few surprises.</p>
-            <div class="nl-row">
-              <label for="nl-article-email" class="sr">Email address</label>
-              <span class="hp" aria-hidden="true">
-                <input type="text" name="b_0dda02db0663c0132866c08ae_f964b318bd" tabindex="-1"/>
-              </span>
-              <input id="nl-article-email" name="EMAIL" type="email" autocomplete="email" required placeholder="you@example.com"/>
-              <button type="submit">subscribe</button>
-            </div>
+            <div class="nl-row"><label for="nl-article-email" class="sr">Email address</label><span class="hp" aria-hidden="true"><input type="text" name="b_0dda02db0663c0132866c08ae_f964b318bd" tabindex="-1"/></span><input id="nl-article-email" name="EMAIL" type="email" autocomplete="email" required placeholder="you@example.com"/><button type="submit">subscribe</button></div>
           </form>
-          <nav class="prevnext" aria-label="More articles">
-            <a href="/articles/2025/spirit-of-plan9-on-the-web" class="prev"><span class="pn-k">← previous</span>The Spirit of Plan 9 on the Web</a>
-            <a href="/articles/2026/proposals" class="next"><span class="pn-k">next →</span>Proposals, Not Milestones</a>
-          </nav>
+          <nav class="prevnext" aria-label="More articles"><a href="/articles/2025/spirit-of-plan9-on-the-web" class="prev"><span class="pn-k">← previous</span>The Spirit of Plan 9 on the Web</a><a href="/articles/2026/proposals" class="next"><span class="pn-k">next →</span>Proposals, Not Milestones</a></nav>
         </article>
       </main>
-      <footer class="foot">
-        <span>
-          [ 
-          <a href="/articles/2025/vscode-as-product-framework.txt" title="this page as plain text">txt</a>
-          · <a href="/feeds" title="feeds">rss</a> · 
-          <a href="https://github.com/progrium/progrium.xyz/blob/main/articles/2025/vscode-as-product-framework.md" title="this page&#39;s source on GitHub">edit</a>
-          ]
-        </span>
-        <span class="elsewhere">
-          <a href="/newsletter"><strong>newsletter</strong></a><a href="https://github.com/progrium">github</a><a href="https://mas.to/@progrium">mastodon</a>
-          <a href="https://bsky.app/profile/progrium.bsky.social">bsky</a>
-          <a href="https://x.com/progrium">x</a>
-        </span>
-        <span class="tended">
-          <span class="keys">
-            <button type="button" class="key small" id="modekey" aria-label="switch between light and dark">◐ <span class="mk-l">dark</span></button>
-            <button type="button" class="key small" id="bootkey" title="boot 9/ux: browse this site as files (reload to exit)">🖥️ boot 9/ux</button>
-          </span>
-          <span>
-            last tended 2026-12-01 ·
-            <span class="built">
-              built with 
-              <a href="https://progrium.github.io/taragen/">taragen</a>
-            </span>
-          </span>
-        </span>
-      </footer>
+      <footer class="foot"><span>[ <a href="/articles/2025/vscode-as-product-framework.txt" title="this page as plain text">txt</a> · <a href="/feeds" title="feeds">rss</a> · <a href="https://github.com/progrium/progrium.xyz/blob/main/articles/2025/vscode-as-product-framework.md" title="this page&#39;s source on GitHub">edit</a> ]</span><span class="elsewhere"><a href="/newsletter"><strong>newsletter</strong></a><a href="https://github.com/progrium">github</a><a href="https://mas.to/@progrium">mastodon</a><a href="https://bsky.app/profile/progrium.bsky.social">bsky</a><a href="https://x.com/progrium">x</a></span><span class="tended"><span class="keys"><button type="button" class="key small" id="modekey" aria-label="switch between light and dark">◐ <span class="mk-l">dark</span></button><button type="button" class="key small" id="bootkey" title="boot 9/ux: browse this site as files (reload to exit)">🖥️ boot 9/ux</button></span><span>last tended 2026-12-01 · <span class="built">built with <a href="https://progrium.github.io/taragen/">taragen</a></span></span></span></footer>
     </div>
   </body>
 </html>

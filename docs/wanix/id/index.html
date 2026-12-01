@@ -1146,98 +1146,22 @@
               <li><code>Linking self-hosted Wanix servers to wanix.io.md</code> (November 28, 2026): initial account linking, scoped file delegation, reverse tunnel and upstream OIDC concepts. Machine identity and ingress responsibilities have since been separated into ID and Link.</li>
               <li><code>wanix-link.md</code> (November 30, 2026): registry, transport key binding, admission tickets, identity integration and revocation boundaries.</li>
               <li><code>wanix-run.md</code> (November 30, 2026): executor and namespace references, placement, task authority and credential boundaries.</li>
-              <li>
-                <a href="https://github.com/progrium/hankoid">Hankoid</a>
-                , 
-                <a href="https://github.com/progrium/hankoid/blob/main/oidc/README.md">OIDC operator notes</a>
-                , 
-                <a href="https://github.com/progrium/hankoid/blob/main/oidc/PLAN.md">OIDC design notes</a>
-                , 
-                <a href="https://github.com/progrium/hankoid/blob/main/gateway/README.md">9P gateway</a>
-                . The earlier Phase 1 document records a documentation review; this synthesis is not a new repository audit.
-              </li>
+              <li><a href="https://github.com/progrium/hankoid">Hankoid</a>, <a href="https://github.com/progrium/hankoid/blob/main/oidc/README.md">OIDC operator notes</a>, <a href="https://github.com/progrium/hankoid/blob/main/oidc/PLAN.md">OIDC design notes</a>, <a href="https://github.com/progrium/hankoid/blob/main/gateway/README.md">9P gateway</a>. The earlier Phase 1 document records a documentation review; this synthesis is not a new repository audit.</li>
             </ul>
             <p>Relevant standards:</p>
             <ul>
-              <li>
-                <a href="https://openid.net/specs/openid-connect-core-1_0.html">OpenID Connect Core</a>
-                , 
-                <a href="https://openid.net/specs/openid-client-initiated-backchannel-authentication-core-1_0-final.html">CIBA Core 1.0</a>
-                .
-              </li>
-              <li>
-                <a href="https://www.rfc-editor.org/rfc/rfc6749">RFC 6749</a>
-                OAuth 2.0; 
-                <a href="https://www.rfc-editor.org/rfc/rfc9700">RFC 9700</a>
-                OAuth security best current practice; 
-                <a href="https://www.rfc-editor.org/rfc/rfc7636">RFC 7636</a>
-                PKCE; 
-                <a href="https://www.rfc-editor.org/rfc/rfc8252">RFC 8252</a>
-                native apps; 
-                <a href="https://www.rfc-editor.org/rfc/rfc8628">RFC 8628</a>
-                device authorization.
-              </li>
-              <li>
-                <a href="https://www.rfc-editor.org/rfc/rfc7523">RFC 7523</a>
-                JWT client authentication; 
-                <a href="https://www.rfc-editor.org/rfc/rfc7638">RFC 7638</a>
-                JWK thumbprints; 
-                <a href="https://www.rfc-editor.org/rfc/rfc8037">RFC 8037</a>
-                EdDSA; 
-                <a href="https://www.rfc-editor.org/rfc/rfc8785">RFC 8785</a>
-                JSON canonicalization.
-              </li>
-              <li>
-                <a href="https://www.rfc-editor.org/rfc/rfc8707">RFC 8707</a>
-                resource indicators; 
-                <a href="https://www.rfc-editor.org/rfc/rfc9068">RFC 9068</a>
-                JWT access tokens; 
-                <a href="https://www.rfc-editor.org/rfc/rfc9396">RFC 9396</a>
-                rich authorization requests; 
-                <a href="https://www.rfc-editor.org/rfc/rfc9449">RFC 9449</a>
-                DPoP; 
-                <a href="https://www.rfc-editor.org/rfc/rfc8693">RFC 8693</a>
-                token exchange.
-              </li>
-              <li>
-                <a href="https://www.rfc-editor.org/rfc/rfc7662">RFC 7662</a>
-                token introspection; 
-                <a href="https://www.rfc-editor.org/rfc/rfc7009">RFC 7009</a>
-                token revocation.
-              </li>
+              <li><a href="https://openid.net/specs/openid-connect-core-1_0.html">OpenID Connect Core</a>, <a href="https://openid.net/specs/openid-client-initiated-backchannel-authentication-core-1_0-final.html">CIBA Core 1.0</a>.</li>
+              <li><a href="https://www.rfc-editor.org/rfc/rfc6749">RFC 6749</a> OAuth 2.0; <a href="https://www.rfc-editor.org/rfc/rfc9700">RFC 9700</a> OAuth security best current practice; <a href="https://www.rfc-editor.org/rfc/rfc7636">RFC 7636</a> PKCE; <a href="https://www.rfc-editor.org/rfc/rfc8252">RFC 8252</a> native apps; <a href="https://www.rfc-editor.org/rfc/rfc8628">RFC 8628</a> device authorization.</li>
+              <li><a href="https://www.rfc-editor.org/rfc/rfc7523">RFC 7523</a> JWT client authentication; <a href="https://www.rfc-editor.org/rfc/rfc7638">RFC 7638</a> JWK thumbprints; <a href="https://www.rfc-editor.org/rfc/rfc8037">RFC 8037</a> EdDSA; <a href="https://www.rfc-editor.org/rfc/rfc8785">RFC 8785</a> JSON canonicalization.</li>
+              <li><a href="https://www.rfc-editor.org/rfc/rfc8707">RFC 8707</a> resource indicators; <a href="https://www.rfc-editor.org/rfc/rfc9068">RFC 9068</a> JWT access tokens; <a href="https://www.rfc-editor.org/rfc/rfc9396">RFC 9396</a> rich authorization requests; <a href="https://www.rfc-editor.org/rfc/rfc9449">RFC 9449</a> DPoP; <a href="https://www.rfc-editor.org/rfc/rfc8693">RFC 8693</a> token exchange.</li>
+              <li><a href="https://www.rfc-editor.org/rfc/rfc7662">RFC 7662</a> token introspection; <a href="https://www.rfc-editor.org/rfc/rfc7009">RFC 7009</a> token revocation.</li>
             </ul>
             <p>CIBA, rich authorization requests and DPoP were checked against their published specifications when preparing this draft. Machine enrollment, generic approvals, mobile decision signatures, resource-grant redemption and revocation extensions in this document are proposed application contracts, not standards-defined APIs. Production security review and interoperability testing remain required.</p>
           </div>
           <div class="doc-foot meta"><span>linked from: <a href="/docs/wanix/grid">doc 2026-11-30</a></span></div>
         </article>
       </main>
-      <footer class="foot">
-        <span>
-          [ 
-          <a href="/docs/wanix/id.txt" title="this page as plain text">txt</a>
-          · <a href="/feeds" title="feeds">rss</a> · 
-          <a href="https://github.com/progrium/progrium.xyz/blob/main/docs/wanix/id.md" title="this page&#39;s source on GitHub">edit</a>
-          ]
-        </span>
-        <span class="elsewhere">
-          <a href="/newsletter"><strong>newsletter</strong></a><a href="https://github.com/progrium">github</a><a href="https://mas.to/@progrium">mastodon</a>
-          <a href="https://bsky.app/profile/progrium.bsky.social">bsky</a>
-          <a href="https://x.com/progrium">x</a>
-        </span>
-        <span class="tended">
-          <span class="keys">
-            <button type="button" class="key small" id="modekey" aria-label="switch between light and dark">◐ <span class="mk-l">dark</span></button>
-            <button type="button" class="key small" id="bootkey" title="boot 9/ux: browse this site as files (reload to exit)">🖥️ boot 9/ux</button>
-          </span>
-          <span>
-            last tended 2026-12-01 ·
-            <span class="built">
-              built with 
-              <a href="https://progrium.github.io/taragen/">taragen</a>
-            </span>
-          </span>
-        </span>
-      </footer>
+      <footer class="foot"><span>[ <a href="/docs/wanix/id.txt" title="this page as plain text">txt</a> · <a href="/feeds" title="feeds">rss</a> · <a href="https://github.com/progrium/progrium.xyz/blob/main/docs/wanix/id.md" title="this page&#39;s source on GitHub">edit</a> ]</span><span class="elsewhere"><a href="/newsletter"><strong>newsletter</strong></a><a href="https://github.com/progrium">github</a><a href="https://mas.to/@progrium">mastodon</a><a href="https://bsky.app/profile/progrium.bsky.social">bsky</a><a href="https://x.com/progrium">x</a></span><span class="tended"><span class="keys"><button type="button" class="key small" id="modekey" aria-label="switch between light and dark">◐ <span class="mk-l">dark</span></button><button type="button" class="key small" id="bootkey" title="boot 9/ux: browse this site as files (reload to exit)">🖥️ boot 9/ux</button></span><span>last tended 2026-12-01 · <span class="built">built with <a href="https://progrium.github.io/taragen/">taragen</a></span></span></span></footer>
     </div>
   </body>
 </html>

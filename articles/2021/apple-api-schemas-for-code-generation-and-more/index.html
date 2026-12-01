@@ -50,90 +50,33 @@
       <main>
         <article class="post">
           <h1>Apple API schemas for code generation and more</h1>
-          <div class="byline">
-            <time datetime="2021-04-16">2021-04-16</time>
-            · 2 min · <span class="tags"><a href="/tags/programming">programming</a><a href="/tags/showdev">showdev</a><a href="/tags/go">go</a></span>
-          </div>
+          <div class="byline"><time datetime="2021-04-16">2021-04-16</time> · 2 min · <span class="tags"><a href="/tags/programming">programming</a><a href="/tags/showdev">showdev</a><a href="/tags/go">go</a></span></div>
           <div class="body">
             <p>Schemas are pretty dope. My appreciation for API schemas as a toolmaker comes from a desire to build tools that can integrate with many systems, and open new avenues for people to use APIs.</p>
             <p>For most, the use case that comes to mind for API schemas is generating documentation. Translating a machine-readable schema into a human friendly representation is a scalable, automated way to maintain solid reference documentation. Although many systems exist to generate documentation directly from code, having an intermediary representation is useful for other use cases.</p>
             <p>Code generation is the other big one. It's common for companies like Google and Amazon to generate client libraries across languages for their many web APIs. Even some libraries for GitHub's API are generated because their API has gotten so big it would be untenable otherwise. This is particularly important in the open source community where maintainer time is a scarce resource. Schemas save a lot of time, but it's still pretty uncommon to find a schema for any given web API.</p>
-            <p>
-              Even less common are schemas for non-web APIs. In 2016, 
-              <a href="https://www.electronjs.org/blog/api-docs-json-schema">Electron started releasing a JSON schema</a>
-              of all their APIs that allowed me to build a bridge to use Electron APIs from Go. I had that prototype in mind when I started the 
-              <a href="https://github.com/progrium/macdriver">macdriver</a>
-              project that was released a couple months ago. Right now we're manually wrapping Apple framework classes with Go types so you can write native Apple platform applications that look like this:
-            </p>
-            <p>
-              <img src="https://dev-to-uploads.s3.amazonaws.com/uploads/articles/5qspum8s6zvhbnzvw3le.png" alt="macdriver example">
-            </p>
+            <p>Even less common are schemas for non-web APIs. In 2016, <a href="https://www.electronjs.org/blog/api-docs-json-schema">Electron started releasing a JSON schema</a> of all their APIs that allowed me to build a bridge to use Electron APIs from Go. I had that prototype in mind when I started the <a href="https://github.com/progrium/macdriver">macdriver</a> project that was released a couple months ago. Right now we're manually wrapping Apple framework classes with Go types so you can write native Apple platform applications that look like this:</p>
+            <p><img src="https://dev-to-uploads.s3.amazonaws.com/uploads/articles/5qspum8s6zvhbnzvw3le.png" alt="macdriver example"></p>
             <p>These kinds of bindings used to be more supported by Apple as evidenced by bridgesupport files, which were XML schemas of their APIs. However, they aren't very well supported any longer. Moreover, bridgesupport files were more like headers and didn't provide much in the form of documentation.</p>
             <p>So if we wanted to generate the APIs in macdriver, we could parse Objective-C headers, or maybe try to use what's available in bridgesupport files. But we'd also like to generate human readable descriptions and ideally link to official docs.</p>
             <p><strong>If schemas are used to generate documentation, there's no reason you can't generate schemas from documentation.</strong></p>
             <p>So I built a tool that could parse Apple documentation into schemas. Since their docs also have the declarations for everything, we don't even need to use header files. The result is a nice JSON document describing their classes and other entities like this:</p>
-            <p>
-              <img src="https://dev-to-uploads.s3.amazonaws.com/uploads/articles/0328ykp728ydnutra7r6.png" alt="macschema output">
-            </p>
+            <p><img src="https://dev-to-uploads.s3.amazonaws.com/uploads/articles/0328ykp728ydnutra7r6.png" alt="macschema output"></p>
             <p>From this we can start to automate the generation of wrapper types in macdriver, but as a standalone toolchain, the schemas it produces can be used to write bindings in languages other than Go as well.</p>
             <p>Schemas like this can also be used in developer tooling for all sorts of things like autocompletion, or help create visual programming interfaces.</p>
             <p>Today most &quot;no-code&quot; tools need to support integrations to stay competitive, but they're all writing and maintaining their own integrations. In fact, every application with user programmable integrations can benefit from schemas like this. So I'd like to see more.</p>
-            <p>
-              If this is interesting, take a look at the tool I built, 
-              <a href="https://github.com/progrium/macschema">macschema</a>
-              , which is open source on GitHub. Right now it's just the toolchain, but in theory we could generate schemas for all of Apple's APIs and put them in a repo in such a way that can be updated by a combination of macschema and user contributed patches. I'll let somebody else do that though.
-            </p>
-            <p>
-              Thanks for reading, think about schemas more, and consider 
-              <a href="https://github.com/sponsors/progrium">sponsoring my work</a>
-              !
-            </p>
+            <p>If this is interesting, take a look at the tool I built, <a href="https://github.com/progrium/macschema">macschema</a>, which is open source on GitHub. Right now it's just the toolchain, but in theory we could generate schemas for all of Apple's APIs and put them in a repo in such a way that can be updated by a combination of macschema and user contributed patches. I'll let somebody else do that though.</p>
+            <p>Thanks for reading, think about schemas more, and consider <a href="https://github.com/sponsors/progrium">sponsoring my work</a>!</p>
           </div>
           <div class="reply-row"><span></span></div>
           <form class="nl nl-box" action="https://progrium.us13.list-manage.com/subscribe/post?u=0dda02db0663c0132866c08ae&amp;id=f964b318bd" method="post" aria-label="Newsletter">
             <p class="nl-lead">Once a month I send out a newsletter with a little of everything: new articles, the best of the logs, useful resources, and a few surprises.</p>
-            <div class="nl-row">
-              <label for="nl-article-email" class="sr">Email address</label>
-              <span class="hp" aria-hidden="true">
-                <input type="text" name="b_0dda02db0663c0132866c08ae_f964b318bd" tabindex="-1"/>
-              </span>
-              <input id="nl-article-email" name="EMAIL" type="email" autocomplete="email" required placeholder="you@example.com"/>
-              <button type="submit">subscribe</button>
-            </div>
+            <div class="nl-row"><label for="nl-article-email" class="sr">Email address</label><span class="hp" aria-hidden="true"><input type="text" name="b_0dda02db0663c0132866c08ae_f964b318bd" tabindex="-1"/></span><input id="nl-article-email" name="EMAIL" type="email" autocomplete="email" required placeholder="you@example.com"/><button type="submit">subscribe</button></div>
           </form>
-          <nav class="prevnext" aria-label="More articles">
-            <a href="/articles/2021/customize-your-computer-screen-with-html" class="prev"><span class="pn-k">← previous</span>Customize your computer screen with HTML and JavaScript</a>
-            <a href="/articles/2021/the-history-and-future-of-socket-level-multiplexing" class="next"><span class="pn-k">next →</span>The History and Future of Socket-level Multiplexing</a>
-          </nav>
+          <nav class="prevnext" aria-label="More articles"><a href="/articles/2021/customize-your-computer-screen-with-html" class="prev"><span class="pn-k">← previous</span>Customize your computer screen with HTML and JavaScript</a><a href="/articles/2021/the-history-and-future-of-socket-level-multiplexing" class="next"><span class="pn-k">next →</span>The History and Future of Socket-level Multiplexing</a></nav>
         </article>
       </main>
-      <footer class="foot">
-        <span>
-          [ 
-          <a href="/articles/2021/apple-api-schemas-for-code-generation-and-more.txt" title="this page as plain text">txt</a>
-          · <a href="/feeds" title="feeds">rss</a> · 
-          <a href="https://github.com/progrium/progrium.xyz/blob/main/articles/2021/apple-api-schemas-for-code-generation-and-more.md" title="this page&#39;s source on GitHub">edit</a>
-          ]
-        </span>
-        <span class="elsewhere">
-          <a href="/newsletter"><strong>newsletter</strong></a><a href="https://github.com/progrium">github</a><a href="https://mas.to/@progrium">mastodon</a>
-          <a href="https://bsky.app/profile/progrium.bsky.social">bsky</a>
-          <a href="https://x.com/progrium">x</a>
-        </span>
-        <span class="tended">
-          <span class="keys">
-            <button type="button" class="key small" id="modekey" aria-label="switch between light and dark">◐ <span class="mk-l">dark</span></button>
-            <button type="button" class="key small" id="bootkey" title="boot 9/ux: browse this site as files (reload to exit)">🖥️ boot 9/ux</button>
-          </span>
-          <span>
-            last tended 2026-12-01 ·
-            <span class="built">
-              built with 
-              <a href="https://progrium.github.io/taragen/">taragen</a>
-            </span>
-          </span>
-        </span>
-      </footer>
+      <footer class="foot"><span>[ <a href="/articles/2021/apple-api-schemas-for-code-generation-and-more.txt" title="this page as plain text">txt</a> · <a href="/feeds" title="feeds">rss</a> · <a href="https://github.com/progrium/progrium.xyz/blob/main/articles/2021/apple-api-schemas-for-code-generation-and-more.md" title="this page&#39;s source on GitHub">edit</a> ]</span><span class="elsewhere"><a href="/newsletter"><strong>newsletter</strong></a><a href="https://github.com/progrium">github</a><a href="https://mas.to/@progrium">mastodon</a><a href="https://bsky.app/profile/progrium.bsky.social">bsky</a><a href="https://x.com/progrium">x</a></span><span class="tended"><span class="keys"><button type="button" class="key small" id="modekey" aria-label="switch between light and dark">◐ <span class="mk-l">dark</span></button><button type="button" class="key small" id="bootkey" title="boot 9/ux: browse this site as files (reload to exit)">🖥️ boot 9/ux</button></span><span>last tended 2026-12-01 · <span class="built">built with <a href="https://progrium.github.io/taragen/">taragen</a></span></span></span></footer>
     </div>
   </body>
 </html>

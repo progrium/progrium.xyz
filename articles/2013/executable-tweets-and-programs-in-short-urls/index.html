@@ -50,10 +50,7 @@
       <main>
         <article class="post">
           <h1>Executable Tweets and Programs in Short URLs</h1>
-          <div class="byline">
-            <time datetime="2013-01-05">2013-01-05</time>
-            · 6 min · <span class="tags"><a href="/tags/bash">bash</a><a href="/tags/hacks">hacks</a><a href="/tags/cli">cli</a></span>
-          </div>
+          <div class="byline"><time datetime="2013-01-05">2013-01-05</time> · 6 min · <span class="tags"><a href="/tags/bash">bash</a><a href="/tags/hacks">hacks</a><a href="/tags/cli">cli</a></span></div>
           <div class="body">
             <p>
               A few weeks ago I was completely consumed for
@@ -62,46 +59,28 @@
             </p>
             <blockquote>
               <p>Let's reflect. On a whim, I spent 6 hours writing programs that live in URL shorteners to create installable programs from Tweets.</p>
-              <p>
-                — Jeff Lindsay (@progrium) 
-                <a href="https://twitter.com/progrium/status/279118756561711104">December 12, 2012</a>
-              </p>
+              <p>— Jeff Lindsay (@progrium) <a href="https://twitter.com/progrium/status/279118756561711104">December 12, 2012</a></p>
             </blockquote>
             <p>Yeah, what? Weird, right? It started from a Twitter conversation earlier that day with my friend Joel:</p>
             <blockquote>
               <p>$ for app in <code>heroku apps | grep -v '='</code>; do echo $app; heroku ps --app $app; done # how to figure out what you have running on heroku</p>
-              <p>
-                — Joël Franusic (@jf) 
-                <a href="https://twitter.com/jf/status/279030460674347008">December 12, 2012</a>
-              </p>
+              <p>— Joël Franusic (@jf) <a href="https://twitter.com/jf/status/279030460674347008">December 12, 2012</a></p>
             </blockquote>
             <blockquote>
               <p>@jf reminds me of yet another app i need to build</p>
-              <p>
-                — Jeff Lindsay (@progrium) 
-                <a href="https://twitter.com/progrium/status/279030609345667072">December 12, 2012</a>
-              </p>
+              <p>— Jeff Lindsay (@progrium) <a href="https://twitter.com/progrium/status/279030609345667072">December 12, 2012</a></p>
             </blockquote>
             <blockquote>
               <p>@progrium I just wrote and launched a &quot;client side&quot; &quot;bash app&quot; right there. Bam.</p>
-              <p>
-                — Joël Franusic (@jf) 
-                <a href="https://twitter.com/jf/status/279031831809097728">December 12, 2012</a>
-              </p>
+              <p>— Joël Franusic (@jf) <a href="https://twitter.com/jf/status/279031831809097728">December 12, 2012</a></p>
             </blockquote>
             <blockquote>
               <p>@jf app tweets. an app in a tweet.</p>
-              <p>
-                — Jeff Lindsay (@progrium) 
-                <a href="https://twitter.com/progrium/status/279032107265839104">December 12, 2012</a>
-              </p>
+              <p>— Jeff Lindsay (@progrium) <a href="https://twitter.com/progrium/status/279032107265839104">December 12, 2012</a></p>
             </blockquote>
             <blockquote>
               <p>@progrium $ apptweet install id:279030460674347008</p>
-              <p>
-                — Joël Franusic (@jf) 
-                <a href="https://twitter.com/jf/status/279032681373790208">December 12, 2012</a>
-              </p>
+              <p>— Joël Franusic (@jf) <a href="https://twitter.com/jf/status/279032681373790208">December 12, 2012</a></p>
             </blockquote>
             <p>
               This wishful brainstorming inspired me to start building exactly that.
@@ -118,11 +97,7 @@
             </p>
             <pre tabindex="0" class="chroma"><code class="language-bash"><span class="line"><span class="cl"><span class="nb">echo</span> <span class="s2">&#34;Hello world&#34;</span>
 </span></span></code></pre>
-            <p>
-              <em>
-                <a href="https://gist.github.com/progrium/4464431">gist 4464431</a>
-              </em>
-            </p>
+            <p><em><a href="https://gist.github.com/progrium/4464431">gist 4464431</a></em></p>
             <p>
               Given the &quot;view raw&quot; URL for that Gist, you can curl it and pipe it into Bash to
               execute it right there in your shell. It would look like this:
@@ -153,11 +128,7 @@ Hello world
 </span></span><span class="line"><span class="cl">    <span class="n">port</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;PORT&#39;</span><span class="p">,</span> <span class="mi">5000</span><span class="p">))</span>
 </span></span><span class="line"><span class="cl">    <span class="n">app</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">host</span><span class="o">=</span><span class="s1">&#39;0.0.0.0&#39;</span><span class="p">,</span> <span class="n">port</span><span class="o">=</span><span class="n">port</span><span class="p">)</span>
 </span></span></code></pre>
-            <p>
-              <em>
-                <a href="https://gist.github.com/progrium/4464442">gist 4464442</a>
-              </em>
-            </p>
+            <p><em><a href="https://gist.github.com/progrium/4464442">gist 4464442</a></em></p>
             <p>Letting you do this:</p>
             <pre><code>$ curl &quot;http://queryecho.herokuapp.com?Hello+world&quot;
 Hello world
@@ -192,10 +163,7 @@ Hello world
             </p>
             <blockquote>
               <p>@progrium $ echo &quot;$1&quot;; curl -IL --silent &quot;$1&quot; | grep Location | grep -o 'http.*' # this is a URL &quot;unshortener&quot;</p>
-              <p>
-                — Joël Franusic (@jf) 
-                <a href="https://twitter.com/jf/status/279033679592951809">December 12, 2012</a>
-              </p>
+              <p>— Joël Franusic (@jf) <a href="https://twitter.com/jf/status/279033679592951809">December 12, 2012</a></p>
             </blockquote>
             <p>
               Just so you know what it would look like, if you put that program in a
@@ -264,10 +232,7 @@ $ fetchtweet 279072855206031360
             </p>
             <blockquote>
               <p>echo Hello world #exectweet helloworld</p>
-              <p>
-                — Jeff Lindsay (@progrium) 
-                <a href="https://twitter.com/progrium/status/279087620145958912">December 12, 2012</a>
-              </p>
+              <p>— Jeff Lindsay (@progrium) <a href="https://twitter.com/progrium/status/279087620145958912">December 12, 2012</a></p>
             </blockquote>
             <p>To install it, we'd run this:</p>
             <pre><code>$ id=279087620145958912 eval $(curl -Ls http://j.mp/install-tweet)
@@ -289,10 +254,7 @@ Hello world
             <p>Where would I go from there? An app that calls itself into a loop, of course!</p>
             <blockquote>
               <p>exectweet <a href="http://j.mp/recursive-app">j.mp/recursive-app</a> ; recursive-app #exectweet recursive-app</p>
-              <p>
-                — Jeff Lindsay (@progrium) 
-                <a href="https://twitter.com/progrium/status/279123541054595074">December 12, 2012</a>
-              </p>
+              <p>— Jeff Lindsay (@progrium) <a href="https://twitter.com/progrium/status/279123541054595074">December 12, 2012</a></p>
             </blockquote>
             <pre><code>$ exectweet https://twitter.com/progrium/status/279123541054595074 &amp;&amp; recursive-app
 Installed recursive-app from Tweet 279123541054595074
@@ -308,58 +270,19 @@ Installed recursive-app from Tweet 279123541054595074
             </p>
             <blockquote>
               <p>@progrium End of the world, brought to you by Jeff Lindsay, via the Internet collapsing in on itself and taking the world with it.</p>
-              <p>
-                — Matt Mechtley (@biphenyl) 
-                <a href="https://twitter.com/biphenyl/status/279088441084497922">December 12, 2012</a>
-              </p>
+              <p>— Matt Mechtley (@biphenyl) <a href="https://twitter.com/biphenyl/status/279088441084497922">December 12, 2012</a></p>
             </blockquote>
             <p>You may have noticed, it just happened to be 12/12/2012 that day.</p>
           </div>
           <div class="reply-row"><span></span></div>
           <form class="nl nl-box" action="https://progrium.us13.list-manage.com/subscribe/post?u=0dda02db0663c0132866c08ae&amp;id=f964b318bd" method="post" aria-label="Newsletter">
             <p class="nl-lead">Once a month I send out a newsletter with a little of everything: new articles, the best of the logs, useful resources, and a few surprises.</p>
-            <div class="nl-row">
-              <label for="nl-article-email" class="sr">Email address</label>
-              <span class="hp" aria-hidden="true">
-                <input type="text" name="b_0dda02db0663c0132866c08ae_f964b318bd" tabindex="-1"/>
-              </span>
-              <input id="nl-article-email" name="EMAIL" type="email" autocomplete="email" required placeholder="you@example.com"/>
-              <button type="submit">subscribe</button>
-            </div>
+            <div class="nl-row"><label for="nl-article-email" class="sr">Email address</label><span class="hp" aria-hidden="true"><input type="text" name="b_0dda02db0663c0132866c08ae_f964b318bd" tabindex="-1"/></span><input id="nl-article-email" name="EMAIL" type="email" autocomplete="email" required placeholder="you@example.com"/><button type="submit">subscribe</button></div>
           </form>
-          <nav class="prevnext" aria-label="More articles">
-            <a href="/articles/2013/where-did-localtunnel-come-from" class="prev"><span class="pn-k">← previous</span>Where did Localtunnel come from?</a>
-            <a href="/articles/2013/dokku-the-smallest-paas-implementation-youve-ever-seen" class="next"><span class="pn-k">next →</span>Dokku: The smallest PaaS implementation you've ever seen</a>
-          </nav>
+          <nav class="prevnext" aria-label="More articles"><a href="/articles/2013/where-did-localtunnel-come-from" class="prev"><span class="pn-k">← previous</span>Where did Localtunnel come from?</a><a href="/articles/2013/dokku-the-smallest-paas-implementation-youve-ever-seen" class="next"><span class="pn-k">next →</span>Dokku: The smallest PaaS implementation you've ever seen</a></nav>
         </article>
       </main>
-      <footer class="foot">
-        <span>
-          [ 
-          <a href="/articles/2013/executable-tweets-and-programs-in-short-urls.txt" title="this page as plain text">txt</a>
-          · <a href="/feeds" title="feeds">rss</a> · 
-          <a href="https://github.com/progrium/progrium.xyz/blob/main/articles/2013/executable-tweets-and-programs-in-short-urls.md" title="this page&#39;s source on GitHub">edit</a>
-          ]
-        </span>
-        <span class="elsewhere">
-          <a href="/newsletter"><strong>newsletter</strong></a><a href="https://github.com/progrium">github</a><a href="https://mas.to/@progrium">mastodon</a>
-          <a href="https://bsky.app/profile/progrium.bsky.social">bsky</a>
-          <a href="https://x.com/progrium">x</a>
-        </span>
-        <span class="tended">
-          <span class="keys">
-            <button type="button" class="key small" id="modekey" aria-label="switch between light and dark">◐ <span class="mk-l">dark</span></button>
-            <button type="button" class="key small" id="bootkey" title="boot 9/ux: browse this site as files (reload to exit)">🖥️ boot 9/ux</button>
-          </span>
-          <span>
-            last tended 2026-12-01 ·
-            <span class="built">
-              built with 
-              <a href="https://progrium.github.io/taragen/">taragen</a>
-            </span>
-          </span>
-        </span>
-      </footer>
+      <footer class="foot"><span>[ <a href="/articles/2013/executable-tweets-and-programs-in-short-urls.txt" title="this page as plain text">txt</a> · <a href="/feeds" title="feeds">rss</a> · <a href="https://github.com/progrium/progrium.xyz/blob/main/articles/2013/executable-tweets-and-programs-in-short-urls.md" title="this page&#39;s source on GitHub">edit</a> ]</span><span class="elsewhere"><a href="/newsletter"><strong>newsletter</strong></a><a href="https://github.com/progrium">github</a><a href="https://mas.to/@progrium">mastodon</a><a href="https://bsky.app/profile/progrium.bsky.social">bsky</a><a href="https://x.com/progrium">x</a></span><span class="tended"><span class="keys"><button type="button" class="key small" id="modekey" aria-label="switch between light and dark">◐ <span class="mk-l">dark</span></button><button type="button" class="key small" id="bootkey" title="boot 9/ux: browse this site as files (reload to exit)">🖥️ boot 9/ux</button></span><span>last tended 2026-12-01 · <span class="built">built with <a href="https://progrium.github.io/taragen/">taragen</a></span></span></span></footer>
     </div>
   </body>
 </html>

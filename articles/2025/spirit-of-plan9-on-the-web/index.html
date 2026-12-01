@@ -52,27 +52,18 @@ command-line…"/>
       <main>
         <article class="post">
           <h1>The Spirit of Plan 9 on the Web</h1>
-          <div class="byline">
-            <time datetime="2025-05-05">2025-05-05</time>
-            · 4 min · <span class="tags"><a href="/tags/devlog">devlog</a><a href="/tags/tractor">tractor</a><a href="/tags/wanix">wanix</a></span>
-          </div>
+          <div class="byline"><time datetime="2025-05-05">2025-05-05</time> · 4 min · <span class="tags"><a href="/tags/devlog">devlog</a><a href="/tags/tractor">tractor</a><a href="/tags/wanix">wanix</a></span></div>
           <div class="body">
             <p>
-              If you go back to the 
-              <a href="https://www.slideshare.net/slideshow/web-hooks/263894">first talk ever given on webhooks,</a>
-              it opens on the
+              If you go back to the <a href="https://www.slideshare.net/slideshow/web-hooks/263894">first talk ever given on webhooks,</a> it opens on the
               command-line. Specifically the Unix shell, focusing on one of its defining
               features: pipes. The idea was that pipes brought a new level of compositionality
               to programs, and webhooks could bring a new level of compositionality to web
               apps. Perhaps you could say I was trying to bring the spirit of Unix to the web.
             </p>
             <p>
-              With this 
-              <a href="https://github.com/tractordev/wanix/releases/tag/v0.3-preview">last release of Wanix,</a>
-              I'm at it again. This time with the successor
-              to Unix, a little known operating system called 
-              <a href="https://en.wikipedia.org/wiki/Plan_9_from_Bell_Labs">Plan 9 from Bell Labs</a>
-              .
+              With this <a href="https://github.com/tractordev/wanix/releases/tag/v0.3-preview">last release of Wanix,</a> I'm at it again. This time with the successor
+              to Unix, a little known operating system called <a href="https://en.wikipedia.org/wiki/Plan_9_from_Bell_Labs">Plan 9 from Bell Labs</a>.
             </p>
             <p>
               Plan 9 has been on my mind for quite a while. In fact,
@@ -87,9 +78,7 @@ command-line…"/>
               operators. I'll leave a deeper explanation of what makes Plan 9 great for
               another post, but I do get into it a bit in the demo video for Wanix:
             </p>
-            <p>
-              <a class="vid" href="https://www.youtube.com/watch?v=kGBeT8lwbo0" data-yt="kGBeT8lwbo0" aria-label="Play video"><span class="play" aria-hidden="true"></span><span class="vs">youtube · loads when you press play</span></a>
-            </p>
+            <p><a class="vid" href="https://www.youtube.com/watch?v=kGBeT8lwbo0" data-yt="kGBeT8lwbo0" aria-label="Play video"><span class="play" aria-hidden="true"></span><span class="vs">youtube · loads when you press play</span></a></p>
             <p>
               While I wanted to incorporate Plan 9 ideas into Wanix from the beginning, it
               wasn't until we rebuilt it from scratch with that intention that the magic
@@ -126,23 +115,12 @@ command-line…"/>
             <dd>
               With future non-browser deployments in mind, all web related file services are packaged in a web module, which is also built-in but not considered core. This module includes these work-in-progress file services:
               <ul>
-                <li>
-                  <strong>opfs</strong>: For working with the 
-                  <a href="https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system">OPFS</a>
-                  browser storage API
-                </li>
+                <li><strong>opfs</strong>: For working with the <a href="https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system">OPFS</a> browser storage API</li>
                 <li><strong>dom</strong>: For inspecting and manipulating the DOM</li>
-                <li>
-                  <strong>worker</strong>: For managing 
-                  <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API">web workers</a>
-                </li>
+                <li><strong>worker</strong>: For managing <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API">web workers</a></li>
                 <li><strong>pickerfs</strong>: Capability wrapping the <code>window.showDirectoryPicker()</code> method (not available yet in Safari and Firefox)</li>
                 <li><strong>ws</strong>: Capability for working with WebSocket connections</li>
-                <li>
-                  <strong>sw</strong>: For configuring the 
-                  <a href="https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API">service worker</a>
-                  , which is used by the system now to cache all resources needed to run Wanix allowing offline usage, as well as exposing virtual URLs to the root namespace.
-                </li>
+                <li><strong>sw</strong>: For configuring the <a href="https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API">service worker</a>, which is used by the system now to cache all resources needed to run Wanix allowing offline usage, as well as exposing virtual URLs to the root namespace.</li>
               </ul>
             </dd>
             <p>
@@ -159,59 +137,19 @@ command-line…"/>
             </p>
             <p>
               Speaking of help, shout-out to <a href="https://joel.franusic.com/">Joël Franusic</a> for
-              the help and support. And as usual, big thanks to my 
-              <a href="https://github.com/sponsors/progrium">GitHub sponsors</a>
-              for
+              the help and support. And as usual, big thanks to my <a href="https://github.com/sponsors/progrium">GitHub sponsors</a> for
               making this possible.
             </p>
           </div>
-          <div class="reply-row">
-            <a class="key" href="https://github.com/progrium/progrium.xyz/discussions/1#issue-comment-box">reply on GitHub ↗</a>
-          </div>
+          <div class="reply-row"><a class="key" href="https://github.com/progrium/progrium.xyz/discussions/1#issue-comment-box">reply on GitHub ↗</a></div>
           <form class="nl nl-box" action="https://progrium.us13.list-manage.com/subscribe/post?u=0dda02db0663c0132866c08ae&amp;id=f964b318bd" method="post" aria-label="Newsletter">
             <p class="nl-lead">Once a month I send out a newsletter with a little of everything: new articles, the best of the logs, useful resources, and a few surprises.</p>
-            <div class="nl-row">
-              <label for="nl-article-email" class="sr">Email address</label>
-              <span class="hp" aria-hidden="true">
-                <input type="text" name="b_0dda02db0663c0132866c08ae_f964b318bd" tabindex="-1"/>
-              </span>
-              <input id="nl-article-email" name="EMAIL" type="email" autocomplete="email" required placeholder="you@example.com"/>
-              <button type="submit">subscribe</button>
-            </div>
+            <div class="nl-row"><label for="nl-article-email" class="sr">Email address</label><span class="hp" aria-hidden="true"><input type="text" name="b_0dda02db0663c0132866c08ae_f964b318bd" tabindex="-1"/></span><input id="nl-article-email" name="EMAIL" type="email" autocomplete="email" required placeholder="you@example.com"/><button type="submit">subscribe</button></div>
           </form>
-          <nav class="prevnext" aria-label="More articles">
-            <a href="/articles/2025/state-of-tractor-2025" class="prev"><span class="pn-k">← previous</span>State of Tractor 2025</a>
-            <a href="/articles/2025/vscode-as-product-framework" class="next"><span class="pn-k">next →</span>Turning VS Code into a Product Framework</a>
-          </nav>
+          <nav class="prevnext" aria-label="More articles"><a href="/articles/2025/state-of-tractor-2025" class="prev"><span class="pn-k">← previous</span>State of Tractor 2025</a><a href="/articles/2025/vscode-as-product-framework" class="next"><span class="pn-k">next →</span>Turning VS Code into a Product Framework</a></nav>
         </article>
       </main>
-      <footer class="foot">
-        <span>
-          [ 
-          <a href="/articles/2025/spirit-of-plan9-on-the-web.txt" title="this page as plain text">txt</a>
-          · <a href="/feeds" title="feeds">rss</a> · 
-          <a href="https://github.com/progrium/progrium.xyz/blob/main/articles/2025/spirit-of-plan9-on-the-web.md" title="this page&#39;s source on GitHub">edit</a>
-          ]
-        </span>
-        <span class="elsewhere">
-          <a href="/newsletter"><strong>newsletter</strong></a><a href="https://github.com/progrium">github</a><a href="https://mas.to/@progrium">mastodon</a>
-          <a href="https://bsky.app/profile/progrium.bsky.social">bsky</a>
-          <a href="https://x.com/progrium">x</a>
-        </span>
-        <span class="tended">
-          <span class="keys">
-            <button type="button" class="key small" id="modekey" aria-label="switch between light and dark">◐ <span class="mk-l">dark</span></button>
-            <button type="button" class="key small" id="bootkey" title="boot 9/ux: browse this site as files (reload to exit)">🖥️ boot 9/ux</button>
-          </span>
-          <span>
-            last tended 2026-12-01 ·
-            <span class="built">
-              built with 
-              <a href="https://progrium.github.io/taragen/">taragen</a>
-            </span>
-          </span>
-        </span>
-      </footer>
+      <footer class="foot"><span>[ <a href="/articles/2025/spirit-of-plan9-on-the-web.txt" title="this page as plain text">txt</a> · <a href="/feeds" title="feeds">rss</a> · <a href="https://github.com/progrium/progrium.xyz/blob/main/articles/2025/spirit-of-plan9-on-the-web.md" title="this page&#39;s source on GitHub">edit</a> ]</span><span class="elsewhere"><a href="/newsletter"><strong>newsletter</strong></a><a href="https://github.com/progrium">github</a><a href="https://mas.to/@progrium">mastodon</a><a href="https://bsky.app/profile/progrium.bsky.social">bsky</a><a href="https://x.com/progrium">x</a></span><span class="tended"><span class="keys"><button type="button" class="key small" id="modekey" aria-label="switch between light and dark">◐ <span class="mk-l">dark</span></button><button type="button" class="key small" id="bootkey" title="boot 9/ux: browse this site as files (reload to exit)">🖥️ boot 9/ux</button></span><span>last tended 2026-12-01 · <span class="built">built with <a href="https://progrium.github.io/taragen/">taragen</a></span></span></span></footer>
     </div>
   </body>
 </html>

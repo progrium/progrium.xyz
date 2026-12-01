@@ -1097,75 +1097,18 @@
             </ul>
             <p>External implementation references (checked while drafting, not implementation commitments):</p>
             <ul>
-              <li>
-                <a href="https://github.com/tailscale/tailcat">Tailcat README, including key management, addressing and stability</a>
-                : userspace Go connectivity, address secrets, client allowlists, DERP and experimental browser support. Upstream API/wire stability is not promised.
-              </li>
-              <li>
-                <a href="https://github.com/tailscale/tailscale/tree/main/derp">Tailscale DERP implementation</a>
-                : evaluate relay admission integration against the pinned version.
-              </li>
-              <li>
-                <a href="https://docs.rs/iroh/latest/iroh/">Iroh documentation</a>
-                and 
-                <a href="https://www.iroh.computer/roadmap">Iroh roadmap</a>
-                : alternative public-key endpoint and QUIC transport; validate platform capabilities.
-              </li>
-              <li>
-                <a href="https://developers.cloudflare.com/tunnel/features/locally-managed-tunnels/configuration-file/">Cloudflare Tunnel configuration file</a>
-                and 
-                <a href="https://developers.cloudflare.com/tunnel/concepts/">Tunnel fundamentals</a>
-                : outbound connectors and wildcard ingress.
-              </li>
-              <li>
-                <a href="https://tailscale.com/docs/features/tailscale-funnel">Tailscale Funnel</a>
-                : optional public ingress with provider constraints.
-              </li>
-              <li>
-                OAuth client credentials and token audience: 
-                <a href="https://www.rfc-editor.org/rfc/rfc6749">RFC 6749</a>
-                , 
-                <a href="https://www.rfc-editor.org/rfc/rfc7523">RFC 7523</a>
-                , 
-                <a href="https://www.rfc-editor.org/rfc/rfc8707">RFC 8707</a>
-                . JWK thumbprints: 
-                <a href="https://www.rfc-editor.org/rfc/rfc7638">RFC 7638</a>
-                . Access-token JWT profile: 
-                <a href="https://www.rfc-editor.org/rfc/rfc9068">RFC 9068</a>
-                . Link connection tickets are a separate proposed token profile, not standard OAuth access tokens.
-              </li>
+              <li><a href="https://github.com/tailscale/tailcat">Tailcat README, including key management, addressing and stability</a>: userspace Go connectivity, address secrets, client allowlists, DERP and experimental browser support. Upstream API/wire stability is not promised.</li>
+              <li><a href="https://github.com/tailscale/tailscale/tree/main/derp">Tailscale DERP implementation</a>: evaluate relay admission integration against the pinned version.</li>
+              <li><a href="https://docs.rs/iroh/latest/iroh/">Iroh documentation</a> and <a href="https://www.iroh.computer/roadmap">Iroh roadmap</a>: alternative public-key endpoint and QUIC transport; validate platform capabilities.</li>
+              <li><a href="https://developers.cloudflare.com/tunnel/features/locally-managed-tunnels/configuration-file/">Cloudflare Tunnel configuration file</a> and <a href="https://developers.cloudflare.com/tunnel/concepts/">Tunnel fundamentals</a>: outbound connectors and wildcard ingress.</li>
+              <li><a href="https://tailscale.com/docs/features/tailscale-funnel">Tailscale Funnel</a>: optional public ingress with provider constraints.</li>
+              <li>OAuth client credentials and token audience: <a href="https://www.rfc-editor.org/rfc/rfc6749">RFC 6749</a>, <a href="https://www.rfc-editor.org/rfc/rfc7523">RFC 7523</a>, <a href="https://www.rfc-editor.org/rfc/rfc8707">RFC 8707</a>. JWK thumbprints: <a href="https://www.rfc-editor.org/rfc/rfc7638">RFC 7638</a>. Access-token JWT profile: <a href="https://www.rfc-editor.org/rfc/rfc9068">RFC 9068</a>. Link connection tickets are a separate proposed token profile, not standard OAuth access tokens.</li>
             </ul>
           </div>
           <div class="doc-foot meta"><span>linked from: <a href="/docs/wanix/grid">doc 2026-11-30</a></span></div>
         </article>
       </main>
-      <footer class="foot">
-        <span>
-          [ 
-          <a href="/docs/wanix/link.txt" title="this page as plain text">txt</a>
-          · <a href="/feeds" title="feeds">rss</a> · 
-          <a href="https://github.com/progrium/progrium.xyz/blob/main/docs/wanix/link.md" title="this page&#39;s source on GitHub">edit</a>
-          ]
-        </span>
-        <span class="elsewhere">
-          <a href="/newsletter"><strong>newsletter</strong></a><a href="https://github.com/progrium">github</a><a href="https://mas.to/@progrium">mastodon</a>
-          <a href="https://bsky.app/profile/progrium.bsky.social">bsky</a>
-          <a href="https://x.com/progrium">x</a>
-        </span>
-        <span class="tended">
-          <span class="keys">
-            <button type="button" class="key small" id="modekey" aria-label="switch between light and dark">◐ <span class="mk-l">dark</span></button>
-            <button type="button" class="key small" id="bootkey" title="boot 9/ux: browse this site as files (reload to exit)">🖥️ boot 9/ux</button>
-          </span>
-          <span>
-            last tended 2026-12-01 ·
-            <span class="built">
-              built with 
-              <a href="https://progrium.github.io/taragen/">taragen</a>
-            </span>
-          </span>
-        </span>
-      </footer>
+      <footer class="foot"><span>[ <a href="/docs/wanix/link.txt" title="this page as plain text">txt</a> · <a href="/feeds" title="feeds">rss</a> · <a href="https://github.com/progrium/progrium.xyz/blob/main/docs/wanix/link.md" title="this page&#39;s source on GitHub">edit</a> ]</span><span class="elsewhere"><a href="/newsletter"><strong>newsletter</strong></a><a href="https://github.com/progrium">github</a><a href="https://mas.to/@progrium">mastodon</a><a href="https://bsky.app/profile/progrium.bsky.social">bsky</a><a href="https://x.com/progrium">x</a></span><span class="tended"><span class="keys"><button type="button" class="key small" id="modekey" aria-label="switch between light and dark">◐ <span class="mk-l">dark</span></button><button type="button" class="key small" id="bootkey" title="boot 9/ux: browse this site as files (reload to exit)">🖥️ boot 9/ux</button></span><span>last tended 2026-12-01 · <span class="built">built with <a href="https://progrium.github.io/taragen/">taragen</a></span></span></span></footer>
     </div>
   </body>
 </html>

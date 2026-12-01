@@ -50,21 +50,10 @@
       <main>
         <article class="post">
           <h1>Proposals, Not Milestones</h1>
-          <div class="byline">
-            <time datetime="2026-11-04">2026-11-04</time>
-            · 7 min · <span class="tags"><a href="/tags/ai">ai</a></span>
-          </div>
+          <div class="byline"><time datetime="2026-11-04">2026-11-04</time> · 7 min · <span class="tags"><a href="/tags/ai">ai</a></span></div>
           <div class="body">
-            <p>
-              I've started a new primitive called 
-              <a href="https://github.com/progrium/hyper9">hyper9</a>
-              , initially as an experiment to see how far I could push working with coding agents. It's ambitious and exciting, and right now it's in a pretty good place. Though, maybe halfway to a real v0.1 release. Getting to this point with it forced me to finally solve a problem I've had with projects like this for a long time.
-            </p>
-            <p>
-              For day-to-day work we have todos, milestones, and sprints, and those work fine when we're actively in that mode. But my open source projects with larger arcs, and ideas that need a lot of thought before I can build them (let alone anybody else), have always been missing something. It turns out I already knew what it was: a written proposal process, sometimes called 
-              <a href="https://martinfowler.com/bliki/ArchitectureDecisionRecord.html">ADRs</a>
-              . They've been very effective working with coding agents, but also, having coding agents has finally made the process practical for me.
-            </p>
+            <p>I've started a new primitive called <a href="https://github.com/progrium/hyper9">hyper9</a>, initially as an experiment to see how far I could push working with coding agents. It's ambitious and exciting, and right now it's in a pretty good place. Though, maybe halfway to a real v0.1 release. Getting to this point with it forced me to finally solve a problem I've had with projects like this for a long time.</p>
+            <p>For day-to-day work we have todos, milestones, and sprints, and those work fine when we're actively in that mode. But my open source projects with larger arcs, and ideas that need a lot of thought before I can build them (let alone anybody else), have always been missing something. It turns out I already knew what it was: a written proposal process, sometimes called <a href="https://martinfowler.com/bliki/ArchitectureDecisionRecord.html">ADRs</a>. They've been very effective working with coding agents, but also, having coding agents has finally made the process practical for me.</p>
             <h2>The usual loop</h2>
             <p>Working with coding agents, I've settled into a plan-then-implement rhythm. I'll write a rough sketch prompt, then have the LLM turn it into a PLAN that's sort of like a spec. I review it, modify it, and then tell the agent to implement it.</p>
             <p>From there it usually drifts out of sync, because there's no formal process. Sometimes when things are roughly done, I'll have the agent convert the PLAN into an updated DESIGN or SPEC that lives with the code, so there's some kind of design documentation and history. Other times I don't even keep the PLAN around. I just make commits and iterate forward.</p>
@@ -85,13 +74,7 @@
             <p>So I stopped at M4. It was a good point for validation and demos that showed, yes, this will work. And then I had the agent help me come up with a new process.</p>
             <h2>Enter proposals</h2>
             <p>I've always wanted to run a project on a written proposal system. The idea goes back to internet protocols and RFCs (Requests for Comments). Python has PEPs (Python Enhancement Proposals), and Go has its own proposal process. You get a written record of how an idea evolved: its design and its plan for implementation. You can collect comments and revise before approving and building it. And it lines up neatly with the plan-then-implement loop you already want with coding agents.</p>
-            <p>
-              So I based hyper9's new process on Go's, with some modifications. Fittingly, the first proposal was for the proposal system itself: 
-              <a href="https://github.com/progrium/hyper9/blob/main/design/proposals.md">proposals.md</a>
-              explains the motivation, how it works, and how we migrated to it. The rules live in the 
-              <a href="https://github.com/progrium/hyper9/blob/main/design/README.md">design README</a>
-              .
-            </p>
+            <p>So I based hyper9's new process on Go's, with some modifications. Fittingly, the first proposal was for the proposal system itself: <a href="https://github.com/progrium/hyper9/blob/main/design/proposals.md">proposals.md</a> explains the motivation, how it works, and how we migrated to it. The rules live in the <a href="https://github.com/progrium/hyper9/blob/main/design/README.md">design README</a>.</p>
             <p>The short version:</p>
             <ul>
               <li><strong>No more milestones.</strong> Each piece of work is its own proposal, a Markdown file in <code>design/</code> covering design and planning.</li>
@@ -109,11 +92,7 @@
             <p>This setup makes agent assisted human contribution easy, too. You can do the same thing I do: point your coding agent at a proposal, keep a loose eye on what it does, and review what it completes. Though, if you didn't write the proposal, it's probably a good idea to talk through it with the agent to better understand it.</p>
             <p>The best part is that the formalisms, the design and customization of this workflow, but more importantly the work of actually following it are suddenly not overwhelming. Agents carry most of that load. A process like this would have felt like bureaucracy for a small project before. Now it's mostly free.</p>
             <h2>A real roadmap</h2>
-            <p>
-              hyper9 now has a real roadmap: proposals at various stages, each with a 
-              <a href="https://github.com/progrium/hyper9/issues">GitHub issue</a>
-              . Some are ready to start, and some are longer-term ideas still being developed. There are also a few unnumbered sketches in the <code>design/</code> directory that don't have issues yet. A table in the project README, kept up to date by a tool, makes it easy to see what's ready to work on.
-            </p>
+            <p>hyper9 now has a real roadmap: proposals at various stages, each with a <a href="https://github.com/progrium/hyper9/issues">GitHub issue</a>. Some are ready to start, and some are longer-term ideas still being developed. There are also a few unnumbered sketches in the <code>design/</code> directory that don't have issues yet. A table in the project README, kept up to date by a tool, makes it easy to see what's ready to work on.</p>
             <p>I can think through a bunch of ideas, load them in as proposals, and let them simmer and develop until I think they're ready to be implemented. It's not quite a software factory, but it definitely feels like an augmented assembly line. One where feel in control of the design, and make better design decisions.</p>
           </div>
           <div class="reply-row">
@@ -127,48 +106,12 @@
           </div>
           <form class="nl nl-box" action="https://progrium.us13.list-manage.com/subscribe/post?u=0dda02db0663c0132866c08ae&amp;id=f964b318bd" method="post" aria-label="Newsletter">
             <p class="nl-lead">Once a month I send out a newsletter with a little of everything: new articles, the best of the logs, useful resources, and a few surprises.</p>
-            <div class="nl-row">
-              <label for="nl-article-email" class="sr">Email address</label>
-              <span class="hp" aria-hidden="true">
-                <input type="text" name="b_0dda02db0663c0132866c08ae_f964b318bd" tabindex="-1"/>
-              </span>
-              <input id="nl-article-email" name="EMAIL" type="email" autocomplete="email" required placeholder="you@example.com"/>
-              <button type="submit">subscribe</button>
-            </div>
+            <div class="nl-row"><label for="nl-article-email" class="sr">Email address</label><span class="hp" aria-hidden="true"><input type="text" name="b_0dda02db0663c0132866c08ae_f964b318bd" tabindex="-1"/></span><input id="nl-article-email" name="EMAIL" type="email" autocomplete="email" required placeholder="you@example.com"/><button type="submit">subscribe</button></div>
           </form>
-          <nav class="prevnext" aria-label="More articles">
-            <a href="/articles/2025/vscode-as-product-framework" class="prev"><span class="pn-k">← previous</span>Turning VS Code into a Product Framework</a>
-            <a href="/articles/2026/single-binary-postgres" class="next"><span class="pn-k">next →</span>How I Got Postgres into a Single Binary</a>
-          </nav>
+          <nav class="prevnext" aria-label="More articles"><a href="/articles/2025/vscode-as-product-framework" class="prev"><span class="pn-k">← previous</span>Turning VS Code into a Product Framework</a><a href="/articles/2026/single-binary-postgres" class="next"><span class="pn-k">next →</span>How I Got Postgres into a Single Binary</a></nav>
         </article>
       </main>
-      <footer class="foot">
-        <span>
-          [ 
-          <a href="/articles/2026/proposals.txt" title="this page as plain text">txt</a>
-          · <a href="/feeds" title="feeds">rss</a> · 
-          <a href="https://github.com/progrium/progrium.xyz/blob/main/articles/2026/proposals.md" title="this page&#39;s source on GitHub">edit</a>
-          ]
-        </span>
-        <span class="elsewhere">
-          <a href="/newsletter"><strong>newsletter</strong></a><a href="https://github.com/progrium">github</a><a href="https://mas.to/@progrium">mastodon</a>
-          <a href="https://bsky.app/profile/progrium.bsky.social">bsky</a>
-          <a href="https://x.com/progrium">x</a>
-        </span>
-        <span class="tended">
-          <span class="keys">
-            <button type="button" class="key small" id="modekey" aria-label="switch between light and dark">◐ <span class="mk-l">dark</span></button>
-            <button type="button" class="key small" id="bootkey" title="boot 9/ux: browse this site as files (reload to exit)">🖥️ boot 9/ux</button>
-          </span>
-          <span>
-            last tended 2026-12-01 ·
-            <span class="built">
-              built with 
-              <a href="https://progrium.github.io/taragen/">taragen</a>
-            </span>
-          </span>
-        </span>
-      </footer>
+      <footer class="foot"><span>[ <a href="/articles/2026/proposals.txt" title="this page as plain text">txt</a> · <a href="/feeds" title="feeds">rss</a> · <a href="https://github.com/progrium/progrium.xyz/blob/main/articles/2026/proposals.md" title="this page&#39;s source on GitHub">edit</a> ]</span><span class="elsewhere"><a href="/newsletter"><strong>newsletter</strong></a><a href="https://github.com/progrium">github</a><a href="https://mas.to/@progrium">mastodon</a><a href="https://bsky.app/profile/progrium.bsky.social">bsky</a><a href="https://x.com/progrium">x</a></span><span class="tended"><span class="keys"><button type="button" class="key small" id="modekey" aria-label="switch between light and dark">◐ <span class="mk-l">dark</span></button><button type="button" class="key small" id="bootkey" title="boot 9/ux: browse this site as files (reload to exit)">🖥️ boot 9/ux</button></span><span>last tended 2026-12-01 · <span class="built">built with <a href="https://progrium.github.io/taragen/">taragen</a></span></span></span></footer>
     </div>
   </body>
 </html>

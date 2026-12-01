@@ -395,7 +395,7 @@
             <h3>Sync, as a composition (non-normative)</h3>
             <p>A sync client keeps a local copy of a scope and needs nothing beyond the four extensions:</p>
             <ol>
-              <li><strong>Bootstrap:</strong><code>hello</code>, read the index with <code>accept zstd</code>, store every entry, then fetch content for <code>p</code> files not already held locally by hash.</li>
+              <li><strong>Bootstrap:</strong> <code>hello</code>, read the index with <code>accept zstd</code>, store every entry, then fetch content for <code>p</code> files not already held locally by hash.</li>
               <li><strong>Follow:</strong> open events <code>since &lt;N&gt;</code>. Apply <code>put</code>, <code>del</code>, <code>mv</code>, and <code>flags</code> to the local copy; a changed hash makes a local copy stale.</li>
               <li><strong>Write:</strong> remember the version a local edit started from. Publish with <code>commit</code> (or <code>commit-hash</code> first), and use conditional <code>rm</code> and <code>mv</code> for deletes and renames.</li>
               <li><strong>Conflict:</strong> on <code>conflict</code>, keep the server's copy at the path, rename the local copy to <code>name.sync-conflict-&lt;YYYYMMDD-HHMMSS&gt;-&lt;device&gt;.ext</code>, and commit it as a new file with base <code>0</code>. A delete that conflicts with an edit loses, so the edit stays.</li>
@@ -408,7 +408,7 @@
             <ul>
               <li><strong><code>.fs/at/&lt;seq&gt;/</code></strong> is a read-only view of the scope as it was right after change <code>&lt;seq&gt;</code>, with its own <code>.fs/index</code> at that seq. <code>.fs/at/&lt;timestamp&gt;/</code> (RFC 3339) resolves to the last seq at or before that time.</li>
               <li><strong><code>history &lt;path&gt;</code> on ctl</strong> lists a path's versions, newest first, as <code>&lt;version&gt; &lt;mtime&gt; &lt;hash&gt; &lt;op&gt; dev=&lt;id&gt;</code> lines.</li>
-              <li><strong>Restore is an ordinary commit.</strong><code>cp /.fs/at/46990/Documents/Tax%202025.pdf /Documents/Tax%202025.pdf &lt;base&gt;</code> copies an old version over the current one with a base version, so it goes through conflict detection and reaches every client as a normal <code>put</code>. With content deduplicated by hash, the copy costs nothing.</li>
+              <li><strong>Restore is an ordinary commit.</strong> <code>cp /.fs/at/46990/Documents/Tax%202025.pdf /Documents/Tax%202025.pdf &lt;base&gt;</code> copies an old version over the current one with a base version, so it goes through conflict detection and reaches every client as a normal <code>put</code>. With content deduplicated by hash, the copy costs nothing.</li>
               <li><strong>Retention</strong> is the server's policy (for example, every version for 30 days, then daily). <code>.fs/at/&lt;seq&gt;</code> answers <code>Enotfound</code> once a state is pruned.</li>
             </ul>
             <p>Branches, merges, and per-client checkouts stay out of scope; the sketch only covers browsing and restoring the single line of history the server already orders. It needs nothing from the other extensions beyond what they define, so it can be added later without changing them.</p>
@@ -417,7 +417,7 @@
             <ul>
               <li><strong>Authentication.</strong> Over WebSocket, authenticate on the HTTP upgrade (cookie or bearer token) and map that to the attach user. 9P <code>Tauth</code> is not used. Raw TCP transports should be limited to localhost or wrapped in TLS.</li>
               <li><strong>Scope.</strong> Every <code>.fs/</code> file and command is limited to the attach root. Paths in ctl are resolved within the scope, and <code>..</code> never leaves it.</li>
-              <li><strong>Hash probing.</strong><code>commit-hash</code> and <code>cp</code> reveal whether the server holds some content. A server must only consider content the attaching user can already read, so a user cannot learn about another user's files.</li>
+              <li><strong>Hash probing.</strong> <code>commit-hash</code> and <code>cp</code> reveal whether the server holds some content. A server must only consider content the attaching user can already read, so a user cannot learn about another user's files.</li>
               <li><strong>Metadata exposure.</strong> The index exposes every name in the scope at once. A server must only serve indexes of scopes the user can fully read, or leave unreadable subtrees out.</li>
               <li><strong>Resource limits.</strong> Servers should cap index size, the number of open event streams per user, stage space per user, and ctl command length, and return <code>denied</code> or a 9P error when a limit is hit.</li>
               <li><strong>Event retention.</strong> The log reveals recent names, including of deleted files, to anyone who can read the scope; keep the retention window no longer than needed.</li>
@@ -512,58 +512,17 @@
             <p>These are from memory; links and checks against each system's documentation are still to add.</p>
             <h2>Open questions</h2>
             <ul>
-              <li>
-                <input disabled="" type="checkbox">
-                Is one snapshot per scope fine at user-data scale (about 100 bytes a line, roughly 10 MB uncompressed for 100k files), with nested indexes only for large subtrees?
-              </li>
-              <li>
-                <input disabled="" type="checkbox">
-                Should events offer an index diff for a client slightly behind, or is <code>since N</code> always enough?
-              </li>
-              <li>
-                <input disabled="" type="checkbox">
-                Should ignore rules (temp files, <code>.DS_Store</code>) be part of the protocol, for example as a flag or a shared file, or left to clients?
-              </li>
-              <li>
-                <input disabled="" type="checkbox">
-                Is <code>hello</code> worth keeping, or should the device id come from the transport?
-              </li>
-              <li>
-                <input disabled="" type="checkbox">
-                Which hash algorithms are allowed besides BLAKE3, and is the hash ever required?
-              </li>
+              <li><input disabled="" type="checkbox"> Is one snapshot per scope fine at user-data scale (about 100 bytes a line, roughly 10 MB uncompressed for 100k files), with nested indexes only for large subtrees?</li>
+              <li><input disabled="" type="checkbox"> Should events offer an index diff for a client slightly behind, or is <code>since N</code> always enough?</li>
+              <li><input disabled="" type="checkbox"> Should ignore rules (temp files, <code>.DS_Store</code>) be part of the protocol, for example as a flag or a shared file, or left to clients?</li>
+              <li><input disabled="" type="checkbox"> Is <code>hello</code> worth keeping, or should the device id come from the transport?</li>
+              <li><input disabled="" type="checkbox"> Which hash algorithms are allowed besides BLAKE3, and is the hash ever required?</li>
             </ul>
           </div>
           <div class="doc-foot meta"></div>
         </article>
       </main>
-      <footer class="foot">
-        <span>
-          [ 
-          <a href="/docs/proposals/9p-dotfs.txt" title="this page as plain text">txt</a>
-          · <a href="/feeds" title="feeds">rss</a> · 
-          <a href="https://github.com/progrium/progrium.xyz/blob/main/docs/proposals/9p-dotfs.md" title="this page&#39;s source on GitHub">edit</a>
-          ]
-        </span>
-        <span class="elsewhere">
-          <a href="/newsletter"><strong>newsletter</strong></a><a href="https://github.com/progrium">github</a><a href="https://mas.to/@progrium">mastodon</a>
-          <a href="https://bsky.app/profile/progrium.bsky.social">bsky</a>
-          <a href="https://x.com/progrium">x</a>
-        </span>
-        <span class="tended">
-          <span class="keys">
-            <button type="button" class="key small" id="modekey" aria-label="switch between light and dark">◐ <span class="mk-l">dark</span></button>
-            <button type="button" class="key small" id="bootkey" title="boot 9/ux: browse this site as files (reload to exit)">🖥️ boot 9/ux</button>
-          </span>
-          <span>
-            last tended 2026-12-01 ·
-            <span class="built">
-              built with 
-              <a href="https://progrium.github.io/taragen/">taragen</a>
-            </span>
-          </span>
-        </span>
-      </footer>
+      <footer class="foot"><span>[ <a href="/docs/proposals/9p-dotfs.txt" title="this page as plain text">txt</a> · <a href="/feeds" title="feeds">rss</a> · <a href="https://github.com/progrium/progrium.xyz/blob/main/docs/proposals/9p-dotfs.md" title="this page&#39;s source on GitHub">edit</a> ]</span><span class="elsewhere"><a href="/newsletter"><strong>newsletter</strong></a><a href="https://github.com/progrium">github</a><a href="https://mas.to/@progrium">mastodon</a><a href="https://bsky.app/profile/progrium.bsky.social">bsky</a><a href="https://x.com/progrium">x</a></span><span class="tended"><span class="keys"><button type="button" class="key small" id="modekey" aria-label="switch between light and dark">◐ <span class="mk-l">dark</span></button><button type="button" class="key small" id="bootkey" title="boot 9/ux: browse this site as files (reload to exit)">🖥️ boot 9/ux</button></span><span>last tended 2026-12-01 · <span class="built">built with <a href="https://progrium.github.io/taragen/">taragen</a></span></span></span></footer>
     </div>
   </body>
 </html>

@@ -803,8 +803,8 @@
             <p>Some inputs, particularly binaries and mounts supplied by <code>ns remote</code> or <code>node:</code> resources, are only known for a particular candidate. The manager may need to resolve or validate those inputs per candidate. Unknown information is not proof that a hard requirement is satisfied. Namespace preparation and resource admission can fail even after a candidate has passed preliminary filtering.</p>
             <h3>Candidate selection</h3>
             <ul>
-              <li><strong>Explicit executor:</strong><code>wanix run -x /n/build1/exec/h9 make</code>. A single explicit instance pins the task and bypasses ranking; it does not bypass authorization or validation.</li>
-              <li><strong>Namespace binding:</strong><code>/exec/default</code>, <code>/exec/wasm</code>, <code>/exec/gpu</code> or a similar alias selects the executors appropriate to an environment.</li>
+              <li><strong>Explicit executor:</strong> <code>wanix run -x /n/build1/exec/h9 make</code>. A single explicit instance pins the task and bypasses ranking; it does not bypass authorization or validation.</li>
+              <li><strong>Namespace binding:</strong> <code>/exec/default</code>, <code>/exec/wasm</code>, <code>/exec/gpu</code> or a similar alias selects the executors appropriate to an environment.</li>
               <li><strong>Ordered preferences:</strong> a collection of candidate executors can be constructed with namespace bindings, or supplied explicitly in configuration. A union containing identical filenames does not automatically expose every constituent through an ordinary directory listing; candidate enumeration must preserve the underlying members through an H9 mount-table or explicit collection interface. This is a protocol detail to settle rather than assume.</li>
               <li><strong>Format dispatch:</strong> chooses a default executor or candidate collection based on the artifact, as described in section 8.</li>
               <li><strong>Hard constraints:</strong> reject incompatible kinds/architectures, unavailable required local devices, insufficient namespace fidelity, unsatisfied isolation, unsupported execution options, or enforceable limits that cannot be met.</li>
@@ -1227,33 +1227,7 @@
           <div class="doc-foot meta"><span>linked from: <a href="/docs/wanix/grid">doc 2026-11-30</a></span></div>
         </article>
       </main>
-      <footer class="foot">
-        <span>
-          [ 
-          <a href="/docs/wanix/run.txt" title="this page as plain text">txt</a>
-          · <a href="/feeds" title="feeds">rss</a> · 
-          <a href="https://github.com/progrium/progrium.xyz/blob/main/docs/wanix/run.md" title="this page&#39;s source on GitHub">edit</a>
-          ]
-        </span>
-        <span class="elsewhere">
-          <a href="/newsletter"><strong>newsletter</strong></a><a href="https://github.com/progrium">github</a><a href="https://mas.to/@progrium">mastodon</a>
-          <a href="https://bsky.app/profile/progrium.bsky.social">bsky</a>
-          <a href="https://x.com/progrium">x</a>
-        </span>
-        <span class="tended">
-          <span class="keys">
-            <button type="button" class="key small" id="modekey" aria-label="switch between light and dark">◐ <span class="mk-l">dark</span></button>
-            <button type="button" class="key small" id="bootkey" title="boot 9/ux: browse this site as files (reload to exit)">🖥️ boot 9/ux</button>
-          </span>
-          <span>
-            last tended 2026-12-01 ·
-            <span class="built">
-              built with 
-              <a href="https://progrium.github.io/taragen/">taragen</a>
-            </span>
-          </span>
-        </span>
-      </footer>
+      <footer class="foot"><span>[ <a href="/docs/wanix/run.txt" title="this page as plain text">txt</a> · <a href="/feeds" title="feeds">rss</a> · <a href="https://github.com/progrium/progrium.xyz/blob/main/docs/wanix/run.md" title="this page&#39;s source on GitHub">edit</a> ]</span><span class="elsewhere"><a href="/newsletter"><strong>newsletter</strong></a><a href="https://github.com/progrium">github</a><a href="https://mas.to/@progrium">mastodon</a><a href="https://bsky.app/profile/progrium.bsky.social">bsky</a><a href="https://x.com/progrium">x</a></span><span class="tended"><span class="keys"><button type="button" class="key small" id="modekey" aria-label="switch between light and dark">◐ <span class="mk-l">dark</span></button><button type="button" class="key small" id="bootkey" title="boot 9/ux: browse this site as files (reload to exit)">🖥️ boot 9/ux</button></span><span>last tended 2026-12-01 · <span class="built">built with <a href="https://progrium.github.io/taragen/">taragen</a></span></span></span></footer>
     </div>
   </body>
 </html>

@@ -50,16 +50,9 @@
       <main>
         <article class="post">
           <h1>Making programs interact using qtalk</h1>
-          <div class="byline">
-            <time datetime="2021-08-24">2021-08-24</time>
-            · 7 min · <span class="tags"><a href="/tags/programming">programming</a><a href="/tags/showdev">showdev</a><a href="/tags/go">go</a></span>
-          </div>
+          <div class="byline"><time datetime="2021-08-24">2021-08-24</time> · 7 min · <span class="tags"><a href="/tags/programming">programming</a><a href="/tags/showdev">showdev</a><a href="/tags/go">go</a></span></div>
           <div class="body">
-            <p>
-              Today I'm releasing a beta of 
-              <a href="https://github.com/progrium/qtalk-go">qtalk-go</a>
-              , a versatile IPC/RPC library for Go. I've been using and iterating on it for 5 years to get it as simple and clear as possible.
-            </p>
+            <p>Today I'm releasing a beta of <a href="https://github.com/progrium/qtalk-go">qtalk-go</a>, a versatile IPC/RPC library for Go. I've been using and iterating on it for 5 years to get it as simple and clear as possible.</p>
             <pre tabindex="0" class="chroma"><code class="language-go"><span class="line"><span class="cl"><span class="c1">// client.go
 </span></span></span><span class="line"><span class="cl"><span class="c1"></span><span class="kn">package</span> <span class="nx">main</span>
 </span></span><span class="line"><span class="cl">
@@ -102,11 +95,7 @@
 </span></span></code></pre>
             <p>qtalk is based on over a decade of building and cataloging approaches, patterns, anti-patterns, and best practices in network programming. My interest goes all the way back to high school when I first started playing with Winsock attempting to make massively multiplayer games. Then as a young web developer, pushing the limits of HTTP, discovering how to stream real-time to the browser years before Websocket was dreamed up. Then further abusing HTTP to model other protocols like DNS and IMAP. I pioneered distributed callbacks with webhooks, which got me working at early Twilio where I started going deep on scalable, highly-available messaging architectures. This led me into distributed systems: discovery, coordination, scheduling, etc. I've seen a lot.</p>
             <p>I originally wanted to release qtalk with a paper describing all the significant choices to consider when building a stack like this: message framing, data formats, transports, security mechanisms, protocol flows, queuing, multiplexing, batching, layering, schemas, IDLs, symmetrical vs asymmetrical, stateful vs stateless, TCP vs UDP, etc. It would be a sort of guide for building your own stack. I'd still like to write that at some point, but this post will have to suffice for now.</p>
-            <p>
-              <strong>qtalk makes no significant claims other than being the most bang for buck in simplicity and versatility.</strong> I've made a full walkthrough of various ways it can be used on the 
-              <a href="https://github.com/progrium/qtalk-go/wiki/Examples">wiki</a>
-              , but I'll share a taste here.
-            </p>
+            <p><strong>qtalk makes no significant claims other than being the most bang for buck in simplicity and versatility.</strong> I've made a full walkthrough of various ways it can be used on the <a href="https://github.com/progrium/qtalk-go/wiki/Examples">wiki</a>, but I'll share a taste here.</p>
             <p>Here is the server to the client code from above for you to try. Together they show qtalk being used in the simplest case, traditional RPC:</p>
             <pre tabindex="0" class="chroma"><code class="language-go"><span class="line"><span class="cl"><span class="c1">// server.go
 </span></span></span><span class="line"><span class="cl"><span class="c1"></span><span class="kn">package</span> <span class="nx">main</span>
@@ -168,13 +157,7 @@
               <li>bidirectional calling</li>
             </ul>
             <h2>Multiplexing Layer</h2>
-            <p>
-              The connection multiplexing layer is based on 
-              <a href="https://github.com/progrium/qmux">qmux</a>
-              , a subset of SSH that I've 
-              <a href="https://dev.to/progrium/the-history-and-future-of-socket-level-multiplexing-1d5n">written about previously</a>
-              . It was designed to optionally be swapped out with QUIC as needed. Either way, everything in qtalk happens over flow-controlled channels, which can be used like embedded TCP streams. Whatever you do with qtalk, you can also tunnel other connections and protocols on the same connection.
-            </p>
+            <p>The connection multiplexing layer is based on <a href="https://github.com/progrium/qmux">qmux</a>, a subset of SSH that I've <a href="https://dev.to/progrium/the-history-and-future-of-socket-level-multiplexing-1d5n">written about previously</a>. It was designed to optionally be swapped out with QUIC as needed. Either way, everything in qtalk happens over flow-controlled channels, which can be used like embedded TCP streams. Whatever you do with qtalk, you can also tunnel other connections and protocols on the same connection.</p>
             <p>RPC is just a layer on top, where each call gets its own channel. This makes request/reply correlation simple, streaming call input/output easy, and lets you hijack the call channel to do something else without interrupting other calls. You can start with an RPC call and then let it become a full-duplex bytestream pipe. Imagine a call that provisions a database and then becomes a client connection to it.</p>
             <h2>Bidirectional Calling</h2>
             <p>Bidirectional calling allows both the client and server to make and respond to calls. Decoupling the caller and responder roles from the connection topology lets you implement patterns like the worker pattern, where a worker connects to a coordinator and responds to its calls.</p>
@@ -325,73 +308,23 @@
 </span></span><span class="line"><span class="cl"><span class="p">}</span>
 </span></span><span class="line"><span class="cl">
 </span></span></code></pre>
-            <p>
-              See the 
-              <a href="https://github.com/progrium/qtalk-go/wiki/Examples">Examples wiki page</a>
-              for more code examples, including tunnels and proxies, selector routing, and streaming responses.
-            </p>
+            <p>See the <a href="https://github.com/progrium/qtalk-go/wiki/Examples">Examples wiki page</a> for more code examples, including tunnels and proxies, selector routing, and streaming responses.</p>
             <h2>Roadmap</h2>
-            <p>
-              I'm trying to get to a 1.0 for 
-              <a href="https://github.com/progrium/qtalk-go">qtalk-go</a>
-              , so I'd like more people to use and review its code. I also haven't actually gotten around to 
-              <a href="https://github.com/progrium/qtalk-go/issues/2">putting in QUIC</a>
-              as a usable base layer, which I think should be in a 1.0 release. It's in the name, qtalk was started with QUIC in mind. Not only will QUIC improve performance, resolve head of line blocking, and eventually be native to browsers, but being UDP-based means that hole punching can be used to establish peer-to-peer qtalk connections. I'd like to one day be able to use qtalk directly between machines behind NAT.
-            </p>
+            <p>I'm trying to get to a 1.0 for <a href="https://github.com/progrium/qtalk-go">qtalk-go</a>, so I'd like more people to use and review its code. I also haven't actually gotten around to <a href="https://github.com/progrium/qtalk-go/issues/2">putting in QUIC</a> as a usable base layer, which I think should be in a 1.0 release. It's in the name, qtalk was started with QUIC in mind. Not only will QUIC improve performance, resolve head of line blocking, and eventually be native to browsers, but being UDP-based means that hole punching can be used to establish peer-to-peer qtalk connections. I'd like to one day be able to use qtalk directly between machines behind NAT.</p>
             <p>Meanwhile, I'm wrapping up a JavaScript implementation (in TypeScript) to officially release soon. I have the start of a Python implementation I could use help with, and I'd love to have a C# implementation.</p>
-            <p>
-              That's it for now. A big thanks to my 
-              <a href="https://github.com/sponsors/progrium">sponsors</a>
-              for making this happen and thanks to you for reading!
-            </p>
+            <p>That's it for now. A big thanks to my <a href="https://github.com/sponsors/progrium">sponsors</a> for making this happen and thanks to you for reading!</p>
             <hr>
             <p><em>For more great posts like this sent directly to your inbox and to find out what all I'm up to, get on the list at <a href="http://progrium.com">progrium.com</a> ✌️</em></p>
           </div>
           <div class="reply-row"><span></span></div>
           <form class="nl nl-box" action="https://progrium.us13.list-manage.com/subscribe/post?u=0dda02db0663c0132866c08ae&amp;id=f964b318bd" method="post" aria-label="Newsletter">
             <p class="nl-lead">Once a month I send out a newsletter with a little of everything: new articles, the best of the logs, useful resources, and a few surprises.</p>
-            <div class="nl-row">
-              <label for="nl-article-email" class="sr">Email address</label>
-              <span class="hp" aria-hidden="true">
-                <input type="text" name="b_0dda02db0663c0132866c08ae_f964b318bd" tabindex="-1"/>
-              </span>
-              <input id="nl-article-email" name="EMAIL" type="email" autocomplete="email" required placeholder="you@example.com"/>
-              <button type="submit">subscribe</button>
-            </div>
+            <div class="nl-row"><label for="nl-article-email" class="sr">Email address</label><span class="hp" aria-hidden="true"><input type="text" name="b_0dda02db0663c0132866c08ae_f964b318bd" tabindex="-1"/></span><input id="nl-article-email" name="EMAIL" type="email" autocomplete="email" required placeholder="you@example.com"/><button type="submit">subscribe</button></div>
           </form>
-          <nav class="prevnext" aria-label="More articles">
-            <a href="/articles/2021/towards-the-personal-potential-of-software" class="prev"><span class="pn-k">← previous</span>Towards the Personal Potential of Software</a>
-            <a href="/articles/2022/progrium-technology-thesis" class="next"><span class="pn-k">next →</span>Progrium Technology Thesis</a>
-          </nav>
+          <nav class="prevnext" aria-label="More articles"><a href="/articles/2021/towards-the-personal-potential-of-software" class="prev"><span class="pn-k">← previous</span>Towards the Personal Potential of Software</a><a href="/articles/2022/progrium-technology-thesis" class="next"><span class="pn-k">next →</span>Progrium Technology Thesis</a></nav>
         </article>
       </main>
-      <footer class="foot">
-        <span>
-          [ 
-          <a href="/articles/2021/making-programs-interact-using-qtalk.txt" title="this page as plain text">txt</a>
-          · <a href="/feeds" title="feeds">rss</a> · 
-          <a href="https://github.com/progrium/progrium.xyz/blob/main/articles/2021/making-programs-interact-using-qtalk.md" title="this page&#39;s source on GitHub">edit</a>
-          ]
-        </span>
-        <span class="elsewhere">
-          <a href="/newsletter"><strong>newsletter</strong></a><a href="https://github.com/progrium">github</a><a href="https://mas.to/@progrium">mastodon</a>
-          <a href="https://bsky.app/profile/progrium.bsky.social">bsky</a>
-          <a href="https://x.com/progrium">x</a>
-        </span>
-        <span class="tended">
-          <span class="keys">
-            <button type="button" class="key small" id="modekey" aria-label="switch between light and dark">◐ <span class="mk-l">dark</span></button>
-            <button type="button" class="key small" id="bootkey" title="boot 9/ux: browse this site as files (reload to exit)">🖥️ boot 9/ux</button>
-          </span>
-          <span>
-            last tended 2026-12-01 ·
-            <span class="built">
-              built with 
-              <a href="https://progrium.github.io/taragen/">taragen</a>
-            </span>
-          </span>
-        </span>
-      </footer>
+      <footer class="foot"><span>[ <a href="/articles/2021/making-programs-interact-using-qtalk.txt" title="this page as plain text">txt</a> · <a href="/feeds" title="feeds">rss</a> · <a href="https://github.com/progrium/progrium.xyz/blob/main/articles/2021/making-programs-interact-using-qtalk.md" title="this page&#39;s source on GitHub">edit</a> ]</span><span class="elsewhere"><a href="/newsletter"><strong>newsletter</strong></a><a href="https://github.com/progrium">github</a><a href="https://mas.to/@progrium">mastodon</a><a href="https://bsky.app/profile/progrium.bsky.social">bsky</a><a href="https://x.com/progrium">x</a></span><span class="tended"><span class="keys"><button type="button" class="key small" id="modekey" aria-label="switch between light and dark">◐ <span class="mk-l">dark</span></button><button type="button" class="key small" id="bootkey" title="boot 9/ux: browse this site as files (reload to exit)">🖥️ boot 9/ux</button></span><span>last tended 2026-12-01 · <span class="built">built with <a href="https://progrium.github.io/taragen/">taragen</a></span></span></span></footer>
     </div>
   </body>
 </html>

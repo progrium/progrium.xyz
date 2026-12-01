@@ -50,21 +50,14 @@
       <main>
         <article class="post">
           <h1>The Start of the Age of Flynn</h1>
-          <div class="byline">
-            <time datetime="2014-02-06">2014-02-06</time>
-            · 11 min · <span class="tags"><a href="/tags/flynn">flynn</a><a href="/tags/paas">paas</a><a href="/tags/devops">devops</a><a href="/tags/opensource">opensource</a></span>
-          </div>
+          <div class="byline"><time datetime="2014-02-06">2014-02-06</time> · 11 min · <span class="tags"><a href="/tags/flynn">flynn</a><a href="/tags/paas">paas</a><a href="/tags/devops">devops</a><a href="/tags/opensource">opensource</a></span></div>
           <div class="body">
             <blockquote>
               <p>Perhaps because of this post, many believe Flynn was a project of mine. However, I didn't start or lead the project, I was simply an early collaborator helping out some friends.</p>
             </blockquote>
             <p>For about the past six months, I've been working on an open source project called <a href="https://flynn.io/">Flynn</a>. It's gotten a lot of attention, but I haven't written much about it. I've been hoping to start a series discussing the design and development behind Flynn, but it seems appropriate to at least introduce the project and provide some context.</p>
             <h2>What is Flynn?</h2>
-            <p>
-              Before development, I started writing the official 
-              <a href="https://github.com/flynn/flynn-guide">Flynn Guide</a>
-              . There I explained Flynn like this:
-            </p>
+            <p>Before development, I started writing the official <a href="https://github.com/flynn/flynn-guide">Flynn Guide</a>. There I explained Flynn like this:</p>
             <blockquote>
               <p>Flynn has been marketed as an open source Heroku-like Platform as a Service (PaaS), however the real answer is more subtle.</p>
               <p>Flynn is two things:</p>
@@ -101,11 +94,7 @@
             <h3>Docker and Dokku</h3>
             <p>My next big client turned out to be an old user of DevjaVu, but I never realized it until I started talking with them. It was a company called dotCloud. Quickly hitting it off with Solomon Hykes, we tried to find a project to collaborate on. I mentioned my &quot;dyno manager&quot; concept, and he brought up their next-gen container technology. Soon I was working on a prototype called <a href="http://www.docker.io/">Docker</a>.</p>
             <p>While the final project was mostly a product of the mind of Solomon and the team, while working on the prototype I made sure that it could be used for the systems I was envisioning. In my mind it was just one piece of a larger system, though a very powerful piece with many other uses and applications. Solomon and I knew this, and would often say it was the next big thing, but it's still a bit crazy to see that it's turning out to be true.</p>
-            <p>
-              Not long after Docker was released, Solomon and I went to give a talk at GlueCon to preach this great new truth. The day before the talk, I spent 6 hours hacking together a demo for the talk that would demonstrate how you could &quot;easily&quot; build a PaaS with Docker. I later released this as 
-              <a href="https://github.com/progrium/dokku">Dokku</a>
-              , a Docker powered mini-Heroku.
-            </p>
+            <p>Not long after Docker was released, Solomon and I went to give a talk at GlueCon to preach this great new truth. The day before the talk, I spent 6 hours hacking together a demo for the talk that would demonstrate how you could &quot;easily&quot; build a PaaS with Docker. I later released this as <a href="https://github.com/progrium/dokku">Dokku</a>, a Docker powered mini-Heroku.</p>
             <p>Dokku intentionally left out anything having to do with distributed systems. It was meant for a single host. I thought maybe it would be good for personal use or for building internal tools. Turns it was, and it got pretty popular. I had a note in the readme that said it intentionally does not scale to multiple hosts, and that perhaps this could be done as a separate project that I referred to as &quot;Super Dokku&quot;. That's what I imagined Flynn as at the time.</p>
             <h3>Flynn takes shape</h3>
             <p>Now, back around the time I was working on the Docker prototype in Winter 2012, I was approached by two guys, Daniel Siders and Jonathan Rudenberg, that had been working on the Tent protocol and its reference implementation. They wanted to build a fully distributed, enterprise grade, open source platform service. They said they were going to be working on it soon, and they wanted to work on it with me. The only problem is they didn't have the money, and they'd get back to me after a few funding meetings.</p>
@@ -123,48 +112,12 @@
           <div class="reply-row"><span></span></div>
           <form class="nl nl-box" action="https://progrium.us13.list-manage.com/subscribe/post?u=0dda02db0663c0132866c08ae&amp;id=f964b318bd" method="post" aria-label="Newsletter">
             <p class="nl-lead">Once a month I send out a newsletter with a little of everything: new articles, the best of the logs, useful resources, and a few surprises.</p>
-            <div class="nl-row">
-              <label for="nl-article-email" class="sr">Email address</label>
-              <span class="hp" aria-hidden="true">
-                <input type="text" name="b_0dda02db0663c0132866c08ae_f964b318bd" tabindex="-1"/>
-              </span>
-              <input id="nl-article-email" name="EMAIL" type="email" autocomplete="email" required placeholder="you@example.com"/>
-              <button type="submit">subscribe</button>
-            </div>
+            <div class="nl-row"><label for="nl-article-email" class="sr">Email address</label><span class="hp" aria-hidden="true"><input type="text" name="b_0dda02db0663c0132866c08ae_f964b318bd" tabindex="-1"/></span><input id="nl-article-email" name="EMAIL" type="email" autocomplete="email" required placeholder="you@example.com"/><button type="submit">subscribe</button></div>
           </form>
-          <nav class="prevnext" aria-label="More articles">
-            <a href="/articles/2013/viewdocs-hosted-markdown-project-documentation" class="prev"><span class="pn-k">← previous</span>Viewdocs: Hosted Markdown project documentation (finally!)</a>
-            <a href="/articles/2021/making-the-world-more-programmable" class="next"><span class="pn-k">next →</span>Making the world more programmable</a>
-          </nav>
+          <nav class="prevnext" aria-label="More articles"><a href="/articles/2013/viewdocs-hosted-markdown-project-documentation" class="prev"><span class="pn-k">← previous</span>Viewdocs: Hosted Markdown project documentation (finally!)</a><a href="/articles/2021/making-the-world-more-programmable" class="next"><span class="pn-k">next →</span>Making the world more programmable</a></nav>
         </article>
       </main>
-      <footer class="foot">
-        <span>
-          [ 
-          <a href="/articles/2014/the-start-of-the-age-of-flynn.txt" title="this page as plain text">txt</a>
-          · <a href="/feeds" title="feeds">rss</a> · 
-          <a href="https://github.com/progrium/progrium.xyz/blob/main/articles/2014/the-start-of-the-age-of-flynn.md" title="this page&#39;s source on GitHub">edit</a>
-          ]
-        </span>
-        <span class="elsewhere">
-          <a href="/newsletter"><strong>newsletter</strong></a><a href="https://github.com/progrium">github</a><a href="https://mas.to/@progrium">mastodon</a>
-          <a href="https://bsky.app/profile/progrium.bsky.social">bsky</a>
-          <a href="https://x.com/progrium">x</a>
-        </span>
-        <span class="tended">
-          <span class="keys">
-            <button type="button" class="key small" id="modekey" aria-label="switch between light and dark">◐ <span class="mk-l">dark</span></button>
-            <button type="button" class="key small" id="bootkey" title="boot 9/ux: browse this site as files (reload to exit)">🖥️ boot 9/ux</button>
-          </span>
-          <span>
-            last tended 2026-12-01 ·
-            <span class="built">
-              built with 
-              <a href="https://progrium.github.io/taragen/">taragen</a>
-            </span>
-          </span>
-        </span>
-      </footer>
+      <footer class="foot"><span>[ <a href="/articles/2014/the-start-of-the-age-of-flynn.txt" title="this page as plain text">txt</a> · <a href="/feeds" title="feeds">rss</a> · <a href="https://github.com/progrium/progrium.xyz/blob/main/articles/2014/the-start-of-the-age-of-flynn.md" title="this page&#39;s source on GitHub">edit</a> ]</span><span class="elsewhere"><a href="/newsletter"><strong>newsletter</strong></a><a href="https://github.com/progrium">github</a><a href="https://mas.to/@progrium">mastodon</a><a href="https://bsky.app/profile/progrium.bsky.social">bsky</a><a href="https://x.com/progrium">x</a></span><span class="tended"><span class="keys"><button type="button" class="key small" id="modekey" aria-label="switch between light and dark">◐ <span class="mk-l">dark</span></button><button type="button" class="key small" id="bootkey" title="boot 9/ux: browse this site as files (reload to exit)">🖥️ boot 9/ux</button></span><span>last tended 2026-12-01 · <span class="built">built with <a href="https://progrium.github.io/taragen/">taragen</a></span></span></span></footer>
     </div>
   </body>
 </html>

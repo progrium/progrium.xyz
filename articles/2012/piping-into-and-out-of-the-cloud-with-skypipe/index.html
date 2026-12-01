@@ -50,15 +50,9 @@
       <main>
         <article class="post">
           <h1>Piping into and out of the cloud with skypipe</h1>
-          <div class="byline">
-            <time datetime="2012-09-30">2012-09-30</time>
-            · 4 min · <span class="tags"><a href="/tags/skypipe">skypipe</a><a href="/tags/networking">networking</a><a href="/tags/cli">cli</a><a href="/tags/showdev">showdev</a></span>
-          </div>
+          <div class="byline"><time datetime="2012-09-30">2012-09-30</time> · 4 min · <span class="tags"><a href="/tags/skypipe">skypipe</a><a href="/tags/networking">networking</a><a href="/tags/cli">cli</a><a href="/tags/showdev">showdev</a></span></div>
           <div class="body">
-            <p>
-              <a href="https://github.com/progrium/skypipe">Skypipe</a>
-              is a magical command line tool that lets you easily pipe data across terminal sessions regardless of whether the sessions are on the same machine, across thousands of machines, or even behind a firewall. It gives you named pipes in the sky and lets you pipe data <em>anywhere</em>.
-            </p>
+            <p><a href="https://github.com/progrium/skypipe">Skypipe</a> is a magical command line tool that lets you easily pipe data across terminal sessions regardless of whether the sessions are on the same machine, across thousands of machines, or even behind a firewall. It gives you named pipes in the sky and lets you pipe data <em>anywhere</em>.</p>
             <p>
               I built it while on vacation the last couple months. I wasn't intending
               to write software while on my trip, but I just couldn't help myself.
@@ -107,11 +101,7 @@ echo &quot;I was triggered!&quot;
             <pre><code>$ pip install skypipe
 </code></pre>
             <p>The user experience is not yet entirely optimized. One of the biggest issues is that it needs to check for the server on every use. This can be done less often and cached, which would make it much snappier and on par with most command line utilities.</p>
-            <p>
-              This and a few other issues are already tracked in 
-              <a href="https://github.com/progrium/skypipe/issues">Github Issues</a>
-              ; feel free to take a whack at them. The codebase is intentionally small, documented, and written to be read, although there are no tests yet.
-            </p>
+            <p>This and a few other issues are already tracked in <a href="https://github.com/progrium/skypipe/issues">Github Issues</a>; feel free to take a whack at them. The codebase is intentionally small, documented, and written to be read, although there are no tests yet.</p>
             <p>The project also depends on ZeroMQ, which requires a C extension to be compiled. Even using the pyzmq-static package, you still need certain header files (python.h at the very least) to install skypipe, and not every environment has these. Ideally, I'd like to find a way to package skypipe in a way that includes all its dependencies. Perhaps <a href="http://www.pyinstaller.org/">PyInstaller</a> can help with this.</p>
             <p>Another feature I'm sure a lot of people will want (or complain about) is being able to run your own server and ignore the software with a service aspect. Since the server is packaged with the client, this is not far off from happening. Somebody just needs to make it happen.</p>
             <p>Contribution ideas aside, I'm hoping skypipe will be useful to others besides myself. I was really going for a magical tool. I think a big part of this magic is the use of software with a service, which I consider a bit novel in itself. What do you think?</p>
@@ -119,48 +109,12 @@ echo &quot;I was triggered!&quot;
           <div class="reply-row"><span></span></div>
           <form class="nl nl-box" action="https://progrium.us13.list-manage.com/subscribe/post?u=0dda02db0663c0132866c08ae&amp;id=f964b318bd" method="post" aria-label="Newsletter">
             <p class="nl-lead">Once a month I send out a newsletter with a little of everything: new articles, the best of the logs, useful resources, and a few surprises.</p>
-            <div class="nl-row">
-              <label for="nl-article-email" class="sr">Email address</label>
-              <span class="hp" aria-hidden="true">
-                <input type="text" name="b_0dda02db0663c0132866c08ae_f964b318bd" tabindex="-1"/>
-              </span>
-              <input id="nl-article-email" name="EMAIL" type="email" autocomplete="email" required placeholder="you@example.com"/>
-              <button type="submit">subscribe</button>
-            </div>
+            <div class="nl-row"><label for="nl-article-email" class="sr">Email address</label><span class="hp" aria-hidden="true"><input type="text" name="b_0dda02db0663c0132866c08ae_f964b318bd" tabindex="-1"/></span><input id="nl-article-email" name="EMAIL" type="email" autocomplete="email" required placeholder="you@example.com"/><button type="submit">subscribe</button></div>
           </form>
-          <nav class="prevnext" aria-label="More articles">
-            <a href="/articles/2012/let-me-tell-you-about-my-website" class="prev"><span class="pn-k">← previous</span>Let me tell you about my website</a>
-            <a href="/articles/2012/from-webhooks-to-the-evented-web" class="next"><span class="pn-k">next →</span>From Webhooks to the Evented Web</a>
-          </nav>
+          <nav class="prevnext" aria-label="More articles"><a href="/articles/2012/let-me-tell-you-about-my-website" class="prev"><span class="pn-k">← previous</span>Let me tell you about my website</a><a href="/articles/2012/from-webhooks-to-the-evented-web" class="next"><span class="pn-k">next →</span>From Webhooks to the Evented Web</a></nav>
         </article>
       </main>
-      <footer class="foot">
-        <span>
-          [ 
-          <a href="/articles/2012/piping-into-and-out-of-the-cloud-with-skypipe.txt" title="this page as plain text">txt</a>
-          · <a href="/feeds" title="feeds">rss</a> · 
-          <a href="https://github.com/progrium/progrium.xyz/blob/main/articles/2012/piping-into-and-out-of-the-cloud-with-skypipe.md" title="this page&#39;s source on GitHub">edit</a>
-          ]
-        </span>
-        <span class="elsewhere">
-          <a href="/newsletter"><strong>newsletter</strong></a><a href="https://github.com/progrium">github</a><a href="https://mas.to/@progrium">mastodon</a>
-          <a href="https://bsky.app/profile/progrium.bsky.social">bsky</a>
-          <a href="https://x.com/progrium">x</a>
-        </span>
-        <span class="tended">
-          <span class="keys">
-            <button type="button" class="key small" id="modekey" aria-label="switch between light and dark">◐ <span class="mk-l">dark</span></button>
-            <button type="button" class="key small" id="bootkey" title="boot 9/ux: browse this site as files (reload to exit)">🖥️ boot 9/ux</button>
-          </span>
-          <span>
-            last tended 2026-12-01 ·
-            <span class="built">
-              built with 
-              <a href="https://progrium.github.io/taragen/">taragen</a>
-            </span>
-          </span>
-        </span>
-      </footer>
+      <footer class="foot"><span>[ <a href="/articles/2012/piping-into-and-out-of-the-cloud-with-skypipe.txt" title="this page as plain text">txt</a> · <a href="/feeds" title="feeds">rss</a> · <a href="https://github.com/progrium/progrium.xyz/blob/main/articles/2012/piping-into-and-out-of-the-cloud-with-skypipe.md" title="this page&#39;s source on GitHub">edit</a> ]</span><span class="elsewhere"><a href="/newsletter"><strong>newsletter</strong></a><a href="https://github.com/progrium">github</a><a href="https://mas.to/@progrium">mastodon</a><a href="https://bsky.app/profile/progrium.bsky.social">bsky</a><a href="https://x.com/progrium">x</a></span><span class="tended"><span class="keys"><button type="button" class="key small" id="modekey" aria-label="switch between light and dark">◐ <span class="mk-l">dark</span></button><button type="button" class="key small" id="bootkey" title="boot 9/ux: browse this site as files (reload to exit)">🖥️ boot 9/ux</button></span><span>last tended 2026-12-01 · <span class="built">built with <a href="https://progrium.github.io/taragen/">taragen</a></span></span></span></footer>
     </div>
   </body>
 </html>
