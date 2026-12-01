@@ -7,7 +7,7 @@
   const date = full
     ? <a class="permalink" href={p.path}>{p.date}</a>
     : <time datetime={p.date}>{shortDate(p.date)}</time>;
-  const meta = (extra) => <div class="meta">{date}{!full && <span class="k">{kind}</span>}{extra}</div>;
+  const meta = (extra) => <div class="meta">{date}{!full && <>{" "}<span class="k">{kind}</span></>}{extra && <>{" "}{extra}</>}</div>;
   const paras = paragraphs(p.body);
 
   if (kind === "article" || kind === "doc") return (
@@ -28,7 +28,7 @@
       <article class={`e e-link e-${kind}`}>
         {meta(null)}
         <div class="e-body">
-          <h3>{p.emoji && <span class="emoji" aria-hidden="true">{p.emoji}</span>}<a href={p.link}>{p.title || p.link} ↗</a><span class="src">{domain(p.link)}</span></h3>
+          <h3>{p.emoji && <span class="emoji" aria-hidden="true">{p.emoji}</span>}{p.emoji && " "}<a href={p.link}>{p.title || p.link} ↗</a>{" "}<span class="src">{domain(p.link)}</span></h3>
           {yt && partial("_partials/youtube", yt, p.title || "")}
           {raw(p.body)}
           {!full && <a class="cont" href={p.path}>permalink</a>}

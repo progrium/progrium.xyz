@@ -1,3 +1,2 @@
-# Old /blog URLs. Posts and the feed get theirs from articles/_defaults.jsx.
-/blog           /articles
+# Old /blog URLs. /blog itself, the posts, and the feed get theirs from articles/_defaults.jsx.
 /blog/archive   /articles
