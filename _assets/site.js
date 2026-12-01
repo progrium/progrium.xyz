@@ -48,6 +48,52 @@
       c.parentElement.setAttribute("data-lang", c.className.replace(/^language-/, "").split(" ")[0]);
     });
 
+    // heading anchors: GitHub-style ids so #section links work in docs
+    var used = {};
+    document.querySelectorAll(".body h2, .body h3, .body h4").forEach(function (h) {
+      if (h.id) { used[h.id] = 1; return; }
+      var base = h.textContent.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s/g, "-");
+      var id = base, n = 1;
+      while (used[id]) id = base + "-" + n++;
+      used[id] = 1;
+      h.id = id;
+    });
+    if (location.hash) {
+      var target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (target) target.scrollIntoView();
+    }
+
+    // mermaid: diagrams render client-side; without JS the source stays readable
+    var diagrams = [];
+    document.querySelectorAll("pre > code.language-mermaid").forEach(function (c) {
+      var d = document.createElement("div");
+      d.className = "mermaid-diagram";
+      d.setAttribute("data-src", c.textContent);
+      d.hidden = true;
+      c.parentElement.after(d);
+      diagrams.push(d);
+      // wide diagrams fit the column; click for full size
+      d.addEventListener("click", function () { d.classList.toggle("zoom"); });
+    });
+    if (diagrams.length) {
+      import("https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs").then(function (m) {
+        var mermaid = m.default, seq = 0;
+        function draw() {
+          mermaid.initialize({ startOnLoad: false, theme: current() === "dark" ? "dark" : "neutral", fontFamily: "inherit", flowchart: { useMaxWidth: false }, sequence: { useMaxWidth: false }, state: { useMaxWidth: false } });
+          diagrams.forEach(function (d) {
+            mermaid.render("mmd" + seq++, d.getAttribute("data-src")).then(function (r) {
+              d.innerHTML = r.svg;
+              d.hidden = false;
+              d.previousElementSibling.hidden = true;
+            }).catch(function () {});
+          });
+        }
+        draw();
+        new MutationObserver(draw).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+        if (window.matchMedia) matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () { if (!stored()) draw(); });
+      }).catch(function () {});
+    }
+
     // youtube: nothing loads from youtube until you press play
     document.querySelectorAll("a.vid[data-yt]").forEach(function (a) {
       a.addEventListener("click", function (ev) {

@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Wanix Run · progrium</title>
+    <meta name="description" content="Design and protocol specification for Wanix Run, a portable execution and supervision system for tasks across different environments."/>
+    <script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+    <link rel="preload" href="/_assets/fonts/Recursive.woff2" as="font" type="font/woff2" crossorigin="anonymous"/>
+    <link rel="stylesheet" href="/_assets/style.css"/>
+    <script src="/_assets/site.js" defer></script>
+    <link rel="icon" href="/_assets/glider.svg"/>
+    <link rel="alternate" type="application/rss+xml" title="progrium.xyz: everything" href="/feed.xml"/>
+    <link rel="alternate" type="application/rss+xml" title="progrium.xyz: articles" href="/articles/feed.xml"/>
+    <link rel="alternate" type="application/rss+xml" title="progrium.xyz: logs" href="/logs/feed.xml"/>
+    <link rel="alternate" type="text/plain" href="/docs/wanix/run.txt"/>
+    <link rel="canonical" href="https://progrium.xyz/docs/wanix/run"/>
+    <meta property="og:site_name" content="progrium.xyz"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:title" content="Wanix Run"/>
+    <meta property="og:description" content="Design and protocol specification for Wanix Run, a portable execution and supervision system for tasks across different environments."/>
+    <meta property="og:url" content="https://progrium.xyz/docs/wanix/run"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:creator" content="@progrium"/>
+    <meta property="og:image" content="https://progrium.xyz/docs/wanix/run.card.png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="article:published_time" content="2026-11-30T00:00:00Z"/>
+    <script>
+      window.op=window.op||function(){var n=[];return new Proxy(function(){arguments.length&&n.push([].slice.call(arguments))},{get:function(t,r){return"q"===r?n:function(){n.push([r].concat([].slice.call(arguments)))}} ,has:function(t,r){return"q"===r}}) }();
+      window.op('init', {
+      clientId: '3d352d3c-32fd-4fc2-b5a7-a79320e8cd9b',
+      trackScreenViews: true,
+      trackOutgoingLinks: true,
+      trackAttributes: true,
+      });
+    </script>
+    <script src="https://openpanel.dev/op1.js" defer async></script>
+  </head>
+  <body>
+    <div class="site">
+      <header class="head">
+        <svg class="mark" viewBox="8 8 124 124" aria-hidden="true">
+          <path stroke-width="122" stroke-dasharray="2,38" d="m9,70h122M70,9v122"></path>
+          <path stroke-width="33" stroke-linecap="round" d="m70,30h0m40,40h0m-80,40v0m40,0h0m40,0h0"></path>
+        </svg>
+        <a class="wordmark" href="/">progrium</a><span class="who">Jeff Lindsay</span>
+        <nav class="nav" aria-label="Site"><a href="/articles">articles</a><a href="/logs">logs</a><a href="/projects">projects</a><a href="/about">about</a></nav>
+      </header>
+      <main>
+        <article class="post doc">
+          <div class="byline">doc · draft · updated 2026-11-30</div>
+          <h1>Wanix Run</h1>
+          <p class="doc-dek">Design and protocol specification for Wanix Run, a portable execution and supervision system for tasks across different environments.</p>
+          <div class="body">
+            <p><strong>Design and protocol specification · Draft v0.1 · November 30, 2026</strong></p>
+            <p>Wanix Run is a portable execution and supervision system for programs running in different environments. Its central abstraction is a task: executable work described independently of the mechanism or location of execution. An executor realizes a Hyper9 namespace for a program, starts an ordinary process, and reports its lifecycle. Placement chooses an executor; supervision manages work over time.</p>
+            <p>Run is useful as a standalone CLI and library, as a local process manager, and as the distributed execution layer of Wanix Grid. The same task interface can drive a native subprocess, a hardware-isolated Hyper9 process, a WASI runtime, a container, a browser Worker, or remote infrastructure. It does not pretend these environments have equivalent isolation, compatibility, or resource guarantees.</p>
+            <p>This document consolidates the original task-placement notes and subsequent Wanix Run design discussion. It describes proposed contracts, not existing implementation guarantees. Examples use provisional syntax; requirements marked MUST or SHOULD describe the intended v1 behavior.</p>
+            <h2>1. Design principles and scope</h2>
+            <ul>
+              <li><strong>Namespaces are the execution environment.</strong> Files, I/O, devices, network access and services are composed using Hyper9 namespace semantics, not a collection of executor-specific attachment APIs.</li>
+              <li><strong>Execution is interchangeable.</strong> Executors implement a common protocol while advertising the binary formats, namespace realization, isolation and lifecycle operations they support.</li>
+              <li><strong>Isolation is independent of namespace semantics.</strong> An executor can provide a composed namespace without confining the program to it. Weak isolation must be explicit.</li>
+              <li><strong>Placement is policy.</strong> A task owner selects an executor from those it can access. Format detection, namespace bindings, configurable policies and scripts can participate; a central scheduler is not required.</li>
+              <li><strong>Capacity and content caches belong to resource pools.</strong> Several executors on one machine usually share the same CPU, memory, GPU and local cache.</li>
+              <li><strong>Prefer ordinary file interfaces.</strong> 9P is the canonical executor protocol; Go interfaces are convenient adapters. Use the Plan 9 <code>clone</code>/<code>ctl</code> idiom for allocation. Configuration can remain ordinary configuration files.</li>
+              <li><strong>Local first, distributed when useful.</strong> Neither Wanix Link nor Wanix ID is required for local use. Remote connectivity, identity and storage remain independent services.</li>
+            </ul>
+            <h3>Component boundaries</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Component</th>
+                  <th>Responsibility</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Wanix Run</td>
+                  <td>Tasks, executor protocol, format detection, placement, supervision, CLI</td>
+                </tr>
+                <tr>
+                  <td>Hyper9 (H9)</td>
+                  <td>Namespace kernel, composition, exports, realization primitives, isolated execution</td>
+                </tr>
+                <tr>
+                  <td>dotfs</td>
+                  <td>Indexed file trees, content hashes, cache, synchronization and atomic file publication</td>
+                </tr>
+                <tr>
+                  <td>Wanix Link</td>
+                  <td>Discovery, authenticated peer transport, relay, service gateway</td>
+                </tr>
+                <tr>
+                  <td>Wanix ID (Hankoid)</td>
+                  <td>Identity, credential issuance, delegated authority, approval and revocation</td>
+                </tr>
+              </tbody>
+            </table>
+            <pre><code class="language-mermaid">flowchart TD
+    U[CLI / application / supervisor] --&gt; T[Run task manager]
+    T --&gt; F[Format resolver]
+    T --&gt; P[Placement policy]
+    T --&gt; N[Hyper9 namespace kernel]
+    P --&gt; M[Node resource pools and cache metadata]
+    T --&gt; E[9P executor protocol]
+    E --&gt; H[Hyper9 executor]
+    E --&gt; W[WASI / browser executor]
+    E --&gt; D[Native / Docker / SSH executor]
+    H --&gt; R[Namespace realization]
+    W --&gt; R
+    D --&gt; R
+    R --&gt; N
+    R --&gt; S[dotfs / live 9P services]
+    E -. optional remote transport .-&gt; L[Wanix Link]
+    T -. optional credentials .-&gt; I[Wanix ID]
+</code></pre>
+            <p>Run does not implement a new namespace kernel, VPN, identity provider, container image format, or distributed consensus system. Cluster management is a higher-level consumer of Run, not a core dependency.</p>
+            <h2>2. Tasks and executors</h2>
+            <p>A task is managed work: a description, owner, current execution (if any), status, and lifecycle policy. The task manager may start a process, wait for it, restart it, or place a later execution elsewhere. A process is an ordinary running program in its executor's environment. No special process abstraction or terminology is required.</p>
+            <p>A node can host multiple named executors, e.g. <code>native</code>, <code>h9</code>, <code>docker</code>, and <code>wasi</code>. An executor is an implementation of the execution mechanism, not a machine. The same implementation can be instantiated with different administrative configuration. A remote executor is simply an executor accessed over a remote connection.</p>
+            <p>An execution ID identifies one attempt to start a task. It is not a new kind of process or a PID. It is used for reliable submission, lookup after reconnect, and correlating status and results. Runtime PIDs are optional metadata, local to the runtime that assigns them.</p>
+            <h3>Standalone interfaces</h3>
+            <ul>
+              <li><code>wanix run</code>: submit executable work, optionally choosing an executor, task file or placement policy.</li>
+              <li>Task manager: manage task descriptions, placement, status, lifetime and execution references.</li>
+              <li>Executor server: implement the canonical 9P execution interface.</li>
+              <li>Embeddable Go client/library: use the same semantics without requiring a CLI or network transport.</li>
+              <li>Optional supervision programs: consume task events and wait records, restart tasks and maintain services.</li>
+            </ul>
+            <h2>3. Executor catalog</h2>
+            <p>These are possible implementations, not commitments that every feature works on every platform.</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Executor</th>
+                  <th>Program environment</th>
+                  <th>Namespace realization / isolation considerations</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>native</code></td>
+                  <td>Host subprocess</td>
+                  <td>Host filesystem mapping; typically no confinement unless a host sandbox is configured</td>
+                </tr>
+                <tr>
+                  <td><code>h9</code></td>
+                  <td>Hyper9 execution</td>
+                  <td>Direct namespace integration; hardware-assisted isolation when supported</td>
+                </tr>
+                <tr>
+                  <td><code>wasi</code></td>
+                  <td>WASI, e.g. wazero</td>
+                  <td>Filesystem and syscall adapters; runtime-enforced sandbox</td>
+                </tr>
+                <tr>
+                  <td><code>docker</code></td>
+                  <td>Docker or Podman container</td>
+                  <td>Mount realized namespace; container isolation depends on configuration</td>
+                </tr>
+                <tr>
+                  <td><code>ssh</code></td>
+                  <td>Existing remote machine</td>
+                  <td>Remote helper realizes the namespace; isolation depends on remote environment</td>
+                </tr>
+                <tr>
+                  <td><code>linux</code></td>
+                  <td>Linux VM</td>
+                  <td>Namespace exported into guest, guest-side mounts or root filesystem</td>
+                </tr>
+                <tr>
+                  <td><code>browser</code></td>
+                  <td>Webframe/headless browser</td>
+                  <td>Browser APIs and DOM, namespace bridge; advertise actual isolation</td>
+                </tr>
+                <tr>
+                  <td><code>inline</code></td>
+                  <td>Wasm in namespace-kernel Worker</td>
+                  <td>Direct calls; low overhead, limited preemption</td>
+                </tr>
+                <tr>
+                  <td><code>worker</code></td>
+                  <td>Browser Worker</td>
+                  <td>MessagePort/9P bridge; independent Worker lifecycle</td>
+                </tr>
+                <tr>
+                  <td><code>page</code></td>
+                  <td>Browser main thread</td>
+                  <td>DOM access, asynchronous syscall handling, limited preemption</td>
+                </tr>
+                <tr>
+                  <td><code>unkernel</code></td>
+                  <td>Linux in a web runtime</td>
+                  <td>Guest filesystem adapter; web runtime constraints</td>
+                </tr>
+                <tr>
+                  <td><code>v86</code></td>
+                  <td>Emulated x86 machine</td>
+                  <td>Guest OS compatibility and namespace integration</td>
+                </tr>
+                <tr>
+                  <td><code>edge</code></td>
+                  <td>Cloudflare Workers or similar</td>
+                  <td>Isolate lifecycle and limits; only supported workloads</td>
+                </tr>
+                <tr>
+                  <td>Cloud/CI adapters</td>
+                  <td>Managed containers, functions, jobs</td>
+                  <td>Provider-specific staging, lifetime and cancellation limitations</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>H9, native, and WASI are good initial reference backends. SSH, Docker and webframe broaden the immediate usefulness. Cloud and browser backends should not be advertised as general-purpose executors until their namespace and lifecycle semantics are implemented and tested.</p>
+            <h2>4. Task description format</h2>
+            <p>The task format is a versioned, declarative, line-oriented text document, conventionally saved as <code>*.task</code>. It is suited to hand editing, generation by programs, and version control. The same directives can be used to configure an allocated task through its control file. A task file contains configuration, not imperative lifecycle commands such as <code>start</code> or <code>kill</code>.</p>
+            <h3>Example</h3>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">version 1
+</span></span><span class="line"><span class="cl">name transcribe
+</span></span><span class="line"><span class="cl">image /bin/whisper
+</span></span><span class="line"><span class="cl">kind linux-amd64
+</span></span><span class="line"><span class="cl">argv whisper -m /models/base.bin /work/talk.wav
+</span></span><span class="line"><span class="cl">dir /work
+</span></span><span class="line"><span class="cl">env LANG en_US
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">ns copy
+</span></span><span class="line"><span class="cl">mount grid!storage!9p /work
+</span></span><span class="line"><span class="cl">bind node:/dev/gpu /dev/gpu
+</span></span><span class="line"><span class="cl">require /models/base.bin
+</span></span><span class="line"><span class="cl">needs device /dev/gpu
+</span></span><span class="line"><span class="cl">needs mem 2G
+</span></span><span class="line"><span class="cl">needs isolation hardware
+</span></span><span class="line"><span class="cl">executor /exec/gpu
+</span></span><span class="line"><span class="cl">prefer locality
+</span></span><span class="line"><span class="cl">limit mem 4G
+</span></span><span class="line"><span class="cl">restart on-failure
+</span></span></code></pre>
+            <h3>Directives</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Directive</th>
+                  <th>Meaning</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>version 1</code></td>
+                  <td>Format version, required for serialized task files</td>
+                </tr>
+                <tr>
+                  <td><code>name NAME</code></td>
+                  <td>Human-readable label</td>
+                </tr>
+                <tr>
+                  <td><code>image PATH [HASH]</code></td>
+                  <td>Executable path; optional content-hash pin</td>
+                </tr>
+                <tr>
+                  <td><code>kind KIND</code></td>
+                  <td>Executable kind/ABI, explicit or resolved by format detection</td>
+                </tr>
+                <tr>
+                  <td><code>argv ARG...</code></td>
+                  <td>Complete argument vector, including argv[0]</td>
+                </tr>
+                <tr>
+                  <td><code>dir PATH</code></td>
+                  <td>Working directory in task namespace</td>
+                </tr>
+                <tr>
+                  <td><code>env KEY VALUE</code></td>
+                  <td>Environment entry, repeatable</td>
+                </tr>
+                <tr>
+                  <td><code>ns copy|remote|empty</code></td>
+                  <td>Initial namespace selection</td>
+                </tr>
+                <tr>
+                  <td><code>mount SOURCE TARGET</code></td>
+                  <td>Mount a filesystem tree into the namespace</td>
+                </tr>
+                <tr>
+                  <td><code>bind [-b|-a] SOURCE TARGET</code></td>
+                  <td>Replace, prepend, or append namespace binding</td>
+                </tr>
+                <tr>
+                  <td><code>unmount TARGET</code></td>
+                  <td>Remove a binding, subject to namespace kernel semantics</td>
+                </tr>
+                <tr>
+                  <td><code>require PATH...</code></td>
+                  <td>Content required locally before execution begins</td>
+                </tr>
+                <tr>
+                  <td><code>needs KEY VALUE...</code></td>
+                  <td>Hard eligibility or admission requirement</td>
+                </tr>
+                <tr>
+                  <td><code>prefer KEY VALUE...</code></td>
+                  <td>Advisory placement preference</td>
+                </tr>
+                <tr>
+                  <td><code>executor PATH</code></td>
+                  <td>Executor or ordered candidate collection</td>
+                </tr>
+                <tr>
+                  <td><code>placement NAME</code></td>
+                  <td>Configured placement policy</td>
+                </tr>
+                <tr>
+                  <td><code>limit KEY VALUE</code></td>
+                  <td>Enforced resource limit</td>
+                </tr>
+                <tr>
+                  <td><code>option TYPE KEY JSON</code></td>
+                  <td>Executor-type-specific execution option</td>
+                </tr>
+                <tr>
+                  <td><code>restart POLICY</code></td>
+                  <td>Task supervision policy, e.g. <code>never</code>, <code>on-failure</code>, <code>always</code></td>
+                </tr>
+              </tbody>
+            </table>
+            <h3>Parsing and normalization</h3>
+            <p>Proposed v1 rules:</p>
+            <ul>
+              <li>UTF-8, one directive per line. Blank lines and whole-line <code>#</code> comments are ignored. Ordinary arguments are separated by spaces/tabs; double-quoted strings use JSON string escapes. No shell expansion, globbing, command substitution, or implicit interpreter evaluation.</li>
+              <li>The <code>option</code> directive consumes a JSON value as the rest of the line after its type and key. Structured JSON values may be used; serialize each on one line.</li>
+              <li>Namespace operations retain declaration order. Repeatable fields are represented as ordered lists where order matters; repeated environment keys and option keys are rejected in task files rather than silently overwritten.</li>
+              <li>Unknown directives or unsupported format versions fail validation. New fields need explicit versioning or documented extensions. Missing required values and contradictory hard requirements fail before execution.</li>
+              <li><code>argv</code> defaults to the executable path as argv[0] if absent. An explicit empty argument is represented by <code>&quot;&quot;</code>. An absent <code>kind</code> invokes format detection. A task may use an explicit executor without identifying a recognized format if that executor accepts the artifact.</li>
+              <li>Resource quantities should normalize to exact bytes/counts/durations internally. For the examples, <code>K</code>, <code>M</code>, <code>G</code> denote powers of 1024; the wire grammar must standardize units before independent implementations ship.</li>
+              <li>All paths naming files inside the task refer to its intended namespace, never implicitly to the task manager's host filesystem. Relative CLI paths are resolved by the submitting environment. Executor-specific paths are explicitly identified.</li>
+            </ul>
+            <h3>Namespace modes</h3>
+            <ul>
+              <li><code>copy</code>: clone the submitting namespace's composition, not its file contents. It can remain dependent on the submitting node.</li>
+              <li><code>remote</code>: use the selected executor node's authorized default namespace, similar to <code>rcpu</code>; optionally mount the origin's exported resources under a chosen path.</li>
+              <li><code>empty</code>: start with a blank namespace and compose the whole environment explicitly.</li>
+            </ul>
+            <p><code>node:/path</code> refers to an authorized resource on the selected execution node. It is resolved only after placement and does not imply access to arbitrary host paths.</p>
+            <p>Example of a reproducible build environment:</p>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">version 1
+</span></span><span class="line"><span class="cl">name build
+</span></span><span class="line"><span class="cl">image /bin/make
+</span></span><span class="line"><span class="cl">kind linux-amd64
+</span></span><span class="line"><span class="cl">argv make all
+</span></span><span class="line"><span class="cl">dir /src
+</span></span><span class="line"><span class="cl">ns empty
+</span></span><span class="line"><span class="cl">mount https://registry.example/toolchain/v1 /
+</span></span><span class="line"><span class="cl">mount grid!storage!source /src
+</span></span><span class="line"><span class="cl">mount grid!storage!output /out
+</span></span><span class="line"><span class="cl">require /bin/make /bin/cc
+</span></span><span class="line"><span class="cl">needs mem 512M
+</span></span><span class="line"><span class="cl">prefer locality
+</span></span></code></pre>
+            <p>The HTTPS mount assumes a configured dotfs-compatible static tree resolver. Grid service names assume a configured Link resolver. A task is portable only to the extent that its namespace dependencies are reachable and authorized. Pinning a single executable does not pin its libraries or other dependencies; reproducibility requires versioned or hash-pinned dependencies as well.</p>
+            <h2>5. Hyper9 namespace references and realization</h2>
+            <p>Run consumes the Hyper9 namespace kernel rather than introducing a separate namespace service. The namespace kernel manages composition, export and attachment. Run requests composition and passes authorized references to executors. Link is one possible provider-address resolver; ID is one possible identity and credential authority.</p>
+            <h3>Namespace reference</h3>
+            <pre tabindex="0" class="chroma"><code class="language-go"><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">NamespaceRef</span> <span class="kd">struct</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Provider</span> <span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Export</span>   <span class="kt">string</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre>
+            <p>Examples:</p>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">ns local!ns 8f92a7c1
+</span></span><span class="line"><span class="cl">ns grid!laptop!ns 8f92a7c1
+</span></span></code></pre>
+            <p>The provider identifies the namespace service. The export identifies a view served by that provider, used as the 9P attach name (<code>aname</code>). Neither field is a credential. Knowing a reference does not authorize its use. Local references may be resolved through in-process handles rather than serialized 9P, with equivalent access and lifetime semantics. <code>local!ns</code> is meaningful only in a resolver context that identifies the correct local provider.</p>
+            <p>The existing Hyper9 namespace kernel should be the basis of this interface. The following is the proposed shape, not a claim about its existing filesystem layout:</p>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">/ns/clone
+</span></span><span class="line"><span class="cl">/ns/&lt;id&gt;/ctl
+</span></span><span class="line"><span class="cl">/ns/&lt;id&gt;/root/
+</span></span><span class="line"><span class="cl">/ns/&lt;id&gt;/mounts
+</span></span><span class="line"><span class="cl">/ns/&lt;id&gt;/exports/clone
+</span></span><span class="line"><span class="cl">/ns/&lt;id&gt;/exports/&lt;id&gt;/ctl
+</span></span><span class="line"><span class="cl">/ns/&lt;id&gt;/exports/&lt;id&gt;/info
+</span></span><span class="line"><span class="cl">/ns/&lt;id&gt;/exports/&lt;id&gt;/ref
+</span></span></code></pre>
+            <p>Opening <code>clone</code> allocates an object and returns its control fid. Copying an existing namespace is a separate <code>copy &lt;id&gt;</code> operation. A namespace export names an allowed root, principals, access mode and lifetime. Multiple exports can reference the same namespace with different rights.</p>
+            <p>Example export configuration:</p>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">root /
+</span></span><span class="line"><span class="cl">allow machine:build1
+</span></span><span class="line"><span class="cl">mode rw
+</span></span><span class="line"><span class="cl">lease 60s
+</span></span><span class="line"><span class="cl">publish
+</span></span></code></pre>
+            <p><code>allow</code> is resolved to a stable authenticated principal, not a mutable display name. Reading <code>ref</code> returns the provider/export pair. <code>renew</code> and <code>revoke</code> manage validity. Providers MUST validate authorization on attach and enforce expiry/revocation on active access, including previously opened fids. Revocation cannot recover bytes already read or revoke independent local copies.</p>
+            <pre><code class="language-mermaid">sequenceDiagram
+    participant T as Task manager
+    participant N as Hyper9 namespace provider
+    participant E as Executor
+    T-&gt;&gt;N: Compose namespace and publish scoped export
+    N--&gt;&gt;T: Provider + export ID
+    T-&gt;&gt;E: Start execution with namespace reference
+    E-&gt;&gt;N: Authenticated dial / attach(export ID)
+    N--&gt;&gt;E: Root fid and authorized view
+    E-&gt;&gt;E: Realize namespace and launch process
+    E-&gt;&gt;N: Live filesystem operations as needed
+    E--&gt;&gt;T: Process status / exit record
+</code></pre>
+            <p>The namespace is referenced, not serialized or copied wholesale. The provider retains it while exports, active references or explicit retention require it. A live export sees namespace changes according to the kernel's bind/mount consistency rules. Already-open file handles need not be rebound when the mount table changes. Provider disappearance causes dependent filesystem operations to fail; a task's recovery policy determines what happens next.</p>
+            <h3>Executor-local resources</h3>
+            <p>A task may need both remote files and devices local to the execution node. Avoid routing local device traffic through the submitting node. The task manager resolves <code>node:</code> resources after placement and uses a target-side Hyper9 namespace provider to compose the final view, mounting the origin's namespace or other exports and binding local resources into it. Executors can use an H9 namespace-realization helper to realize that final reference in their runtime.</p>
+            <pre><code class="language-mermaid">flowchart LR
+    A[Origin namespace: bin, work, models] --&gt;|9P / dotfs| B[Target-side Hyper9 namespace]
+    G[Authorized local GPU] --&gt; B
+    B --&gt; E[Executor realization]
+    E --&gt; P[Program]
+</code></pre>
+            <p>The final composition must not silently grant access to the target's entire host filesystem. A target-side composition service may require scoped authority to create namespaces and bind the allowed resources. Namespace placement and process placement are related but separate decisions.</p>
+            <h3>Realization strategies</h3>
+            <p>A reusable H9 realization layer should expose the same logical namespace using whichever mechanisms the executor requires:</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Runtime</th>
+                  <th>Realization mechanism (examples)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Native Linux</td>
+                  <td>FUSE or kernel 9P, optionally a private mount namespace and root switch</td>
+                </tr>
+                <tr>
+                  <td>Native macOS</td>
+                  <td>FUSE or FSKit where supported, plus separate sandbox enforcement</td>
+                </tr>
+                <tr>
+                  <td>Native Windows</td>
+                  <td>WinFsp or equivalent, plus separate sandbox enforcement</td>
+                </tr>
+                <tr>
+                  <td>H9</td>
+                  <td>Direct integration with namespace kernel</td>
+                </tr>
+                <tr>
+                  <td>WASI</td>
+                  <td>Filesystem adapter, preopens and runtime syscalls</td>
+                </tr>
+                <tr>
+                  <td>Docker</td>
+                  <td>Namespace exposed through supported root/volume mechanisms</td>
+                </tr>
+                <tr>
+                  <td>SSH</td>
+                  <td>Remote H9/helper or filesystem mount on the target</td>
+                </tr>
+                <tr>
+                  <td>Browser</td>
+                  <td>9P-backed APIs over local messages or WebSocket</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>A conceptual H9 adapter interface:</p>
+            <pre tabindex="0" class="chroma"><code class="language-go"><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">NamespaceRealizer</span> <span class="kd">interface</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Realize</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">ref</span> <span class="nx">NamespaceRef</span><span class="p">)</span> <span class="p">(</span><span class="nx">Environment</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre>
+            <p><code>Environment</code> is a runtime-specific handle (mounted path, writable filesystem interface, or 9P session) with explicit cleanup. The precise Go filesystem and environment interfaces belong to H9. Run does not require a particular native mount technology. An executor owns the resources it realizes and releases them after process termination or failed setup.</p>
+            <h3>Namespace semantics versus isolation</h3>
+            <p>An executor may expose the same composed namespace but not prevent a program from reaching the host outside it. For example, a native executor that starts a subprocess from a FUSE mount with that mount as its working directory has not changed the meaning of absolute host paths or prevented host file access. It MUST advertise the weaker behavior, reject strict-root requirements it cannot meet, and never claim H9-equivalent confinement. The implementation should distinguish namespace mapping fidelity (root versus mapped paths, live versus materialized) from isolation strength.</p>
+            <p>The task owner can request isolation and namespace semantics as hard requirements; the executor independently enforces them at admission. A malicious remote executor can read data provided to it, irrespective of its advertised program sandbox. Remote execution requires trust in the node as well as isolation from the program.</p>
+            <h3>Standard I/O through the namespace</h3>
+            <p>No executor-specific stdio transport, <code>FDs</code> field, or terminal-forwarding protocol is required. The task manager binds the desired sources and sinks into the namespace:</p>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">/dev/stdin
+</span></span><span class="line"><span class="cl">/dev/stdout
+</span></span><span class="line"><span class="cl">/dev/stderr
+</span></span></code></pre>
+            <p>Executors initialize the runtime's ordinary standard streams from those paths, with the appropriate access modes. Pipes, files, consoles and null devices are provided by the namespace. Interactive terminal features can be exposed as additional namespace services. A proposed v1 convention is for the task manager to explicitly supply null/default streams when no interactive I/O is requested; a missing required stream is a setup error, not permission to inherit unrelated host descriptors. Output EOF requires the task manager to release its corresponding pipe handles when execution ends.</p>
+            <h2>6. dotfs in namespace realization</h2>
+            <p>Hyper9 supplies composition; dotfs supplies efficient tree distribution. A namespace can contain a mix of dynamic services and static or synchronized file trees. The realization layer selects a suitable strategy per mount.</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Strategy</th>
+                  <th>Semantics</th>
+                  <th>Examples</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Live</td>
+                  <td>Forward filesystem operations over 9P or equivalent</td>
+                  <td>Pipes, devices, service control files</td>
+                </tr>
+                <tr>
+                  <td>Cached</td>
+                  <td>Use dotfs metadata/index and hash-addressed content on demand</td>
+                  <td>Source trees, dependencies, toolchains</td>
+                </tr>
+                <tr>
+                  <td>Materialized</td>
+                  <td>Populate a local tree before launch</td>
+                  <td>Static toolchains, compatible native/container roots</td>
+                </tr>
+              </tbody>
+            </table>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">/bin       materialized   versioned toolchain
+</span></span><span class="line"><span class="cl">/lib       materialized   libraries
+</span></span><span class="line"><span class="cl">/src       cached         source tree
+</span></span><span class="line"><span class="cl">/out       live           output store
+</span></span><span class="line"><span class="cl">/dev       live           devices and I/O
+</span></span></code></pre>
+            <p>Cached mounts may use dotfs <code>.fs/index</code> for metadata, <code>.fs/events</code> for changes, conditional path operations, and staged commits for atomic publication. Large trees can be indexed lazily. Content hashes make deduplication across namespaces and repeated executions possible. The node's shared cache is keyed by verified content hashes, with authorization checked before content is disclosed or reused on behalf of a principal. Cache membership must not become a cross-tenant content oracle.</p>
+            <p>The image and <code>require</code> paths should be fetched and verified before process launch when they refer to indexable content. <code>require</code> is a hard setup condition, unlike background prefetch hints. Unhashable/live resources cannot be claimed as verified cached files. A failure to prepare a required file produces a setup failure, with no program launched. A tree-level required-file flag is a possible dotfs extension, not necessary for the initial Run protocol.</p>
+            <p>Placement can estimate missing bytes using the required hashes and a node-level cache query. This matters for large models, toolchains and dependencies; the least-loaded node may be the slowest if it must fetch gigabytes before starting.</p>
+            <p>Writable materialized mounts require explicit synchronization, conflict and failure semantics. They are not equivalent to live mounts. A v1 backend that cannot preserve required write or live-file semantics must reject the task or use a supported live realization rather than silently degrade it. Publishing output through staged commits and conditional updates reduces partial-output and retry hazards but does not provide exactly-once external effects.</p>
+            <h2>7. Executor configuration and options</h2>
+            <p>Distinguish three levels of configuration:</p>
+            <ol>
+              <li><strong>Instance configuration</strong> provisions a named executor (administrator-controlled).</li>
+              <li><strong>Execution options</strong> specialize one invocation for that executor type.</li>
+              <li><strong>Program arguments</strong> belong to the program being launched.</li>
+            </ol>
+            <h3>Instance configuration</h3>
+            <pre tabindex="0" class="chroma"><code class="language-toml"><span class="line"><span class="cl"><span class="p">[</span><span class="nx">executors</span><span class="p">.</span><span class="nx">native</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl"><span class="nx">type</span> <span class="p">=</span> <span class="s2">&#34;native&#34;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="p">[</span><span class="nx">executors</span><span class="p">.</span><span class="nx">h9</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl"><span class="nx">type</span> <span class="p">=</span> <span class="s2">&#34;h9&#34;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="p">[</span><span class="nx">executors</span><span class="p">.</span><span class="nx">docker</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl"><span class="nx">type</span> <span class="p">=</span> <span class="s2">&#34;docker&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">socket</span> <span class="p">=</span> <span class="s2">&#34;/var/run/docker.sock&#34;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="p">[</span><span class="nx">executors</span><span class="p">.</span><span class="nx">build1</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl"><span class="nx">type</span> <span class="p">=</span> <span class="s2">&#34;ssh&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">host</span> <span class="p">=</span> <span class="s2">&#34;build1.example.com&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">user</span> <span class="p">=</span> <span class="s2">&#34;builder&#34;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="p">[</span><span class="nx">executors</span><span class="p">.</span><span class="nx">browser</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl"><span class="nx">type</span> <span class="p">=</span> <span class="s2">&#34;webframe&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">headless</span> <span class="p">=</span> <span class="kc">true</span>
+</span></span></code></pre>
+            <p>An executor instance appears under <code>/exec/&lt;name&gt;</code>. Type is a stable implementation identifier used for option selection; name is an instance alias. Secrets and administrative configuration are not automatically exposed to tasks. Default execution options may be configured separately from administrative settings.</p>
+            <h3>Per-execution options</h3>
+            <p>Executors advertise their options through <code>/exec/&lt;name&gt;/options</code>, a JSON Schema describing an object. The schema is a public contract, not a way to expose privileged instance configuration.</p>
+            <pre tabindex="0" class="chroma"><code class="language-json"><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;type&#34;</span><span class="p">:</span> <span class="s2">&#34;object&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;properties&#34;</span><span class="p">:</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nt">&#34;image&#34;</span><span class="p">:</span> <span class="p">{</span><span class="nt">&#34;type&#34;</span><span class="p">:</span> <span class="s2">&#34;string&#34;</span><span class="p">,</span> <span class="nt">&#34;description&#34;</span><span class="p">:</span> <span class="s2">&#34;Base container image&#34;</span><span class="p">},</span>
+</span></span><span class="line"><span class="cl">    <span class="nt">&#34;runtime&#34;</span><span class="p">:</span> <span class="p">{</span><span class="nt">&#34;type&#34;</span><span class="p">:</span> <span class="s2">&#34;string&#34;</span><span class="p">,</span> <span class="nt">&#34;description&#34;</span><span class="p">:</span> <span class="s2">&#34;Configured container runtime&#34;</span><span class="p">}</span>
+</span></span><span class="line"><span class="cl">  <span class="p">},</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;additionalProperties&#34;</span><span class="p">:</span> <span class="kc">false</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre>
+            <p>Example options: H9 personality/architecture, WASI fuel, Docker base image/runtime, browser viewport, cloud region or instance type. They are backend-specific and may affect portability. An option such as <code>image</code> must not silently replace the supplied task namespace; it must have documented composition semantics. No option may bypass authorization or a requested isolation boundary.</p>
+            <p>Task-level options are qualified by executor type:</p>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">executor /exec/build
+</span></span><span class="line"><span class="cl">option docker image &#34;alpine&#34;
+</span></span><span class="line"><span class="cl">option h9 personality &#34;linux&#34;
+</span></span></code></pre>
+            <p>The task manager supplies only options applicable to the selected type. If an option is required for correctness, express that as an explicit type/capability/placement constraint, not as an option silently ignored on a different executor. The placement layer rejects candidates whose option schemas cannot accept the applicable options.</p>
+            <p>Proposed merge order (lowest to highest priority): executor instance defaults, matched format-rule defaults, task options, explicit CLI options. Administrative restrictions always win. Unqualified CLI options apply to the chosen executor and should restrict eligibility to candidates that accept them. Invalid options cause errors; no silently ignored keys.</p>
+            <h2>8. Binary format detection</h2>
+            <p>Run has its own configurable analogue of <code>binfmt_misc</code>. It resolves an artifact to an executable kind, interpreter (if any), executor or candidate collection, and default execution options. It is not a host kernel registration mechanism and need not modify the host's executable handling.</p>
+            <pre tabindex="0" class="chroma"><code class="language-toml"><span class="line"><span class="cl"><span class="p">[[</span><span class="nx">formats</span><span class="p">]]</span>
+</span></span><span class="line"><span class="cl"><span class="nx">name</span> <span class="p">=</span> <span class="s2">&#34;wasm&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">magic</span> <span class="p">=</span> <span class="s2">&#34;0061736d&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">executor</span> <span class="p">=</span> <span class="s2">&#34;/exec/wasm&#34;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="p">[[</span><span class="nx">formats</span><span class="p">]]</span>
+</span></span><span class="line"><span class="cl"><span class="nx">name</span> <span class="p">=</span> <span class="s2">&#34;linux-amd64&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">kind</span> <span class="p">=</span> <span class="s2">&#34;elf-linux-amd64&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">executor</span> <span class="p">=</span> <span class="s2">&#34;/exec/h9&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">options</span> <span class="p">=</span> <span class="p">{</span> <span class="nx">personality</span> <span class="p">=</span> <span class="s2">&#34;linux&#34;</span> <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="p">[[</span><span class="nx">formats</span><span class="p">]]</span>
+</span></span><span class="line"><span class="cl"><span class="nx">name</span> <span class="p">=</span> <span class="s2">&#34;javascript&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">extension</span> <span class="p">=</span> <span class="s2">&#34;.js&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">executor</span> <span class="p">=</span> <span class="s2">&#34;/exec/browser&#34;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="p">[[</span><span class="nx">formats</span><span class="p">]]</span>
+</span></span><span class="line"><span class="cl"><span class="nx">name</span> <span class="p">=</span> <span class="s2">&#34;python&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">extension</span> <span class="p">=</span> <span class="s2">&#34;.py&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">executor</span> <span class="p">=</span> <span class="s2">&#34;/exec/native&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">interpreter</span> <span class="p">=</span> <span class="s2">&#34;/bin/python3&#34;</span>
+</span></span></code></pre>
+            <p>Match types: magic bytes with offset and optional mask, parsed executable headers, extensions, shebangs, and path patterns. Rules are ordered; the first applicable matching rule wins. The actual image must still satisfy executor capabilities and admission checks. A Wasm magic number alone does not distinguish WASI from Go JS or other ABIs, and ELF headers do not always identify the complete target OS/ABI; accurate format classification may need imports, notes, interpreter metadata, or explicit <code>kind</code>. Avoid treating ambiguous magic as sufficient proof of compatibility.</p>
+            <p>When an interpreter is selected, the manager constructs the actual executable/argument vector explicitly (interpreter and fixed arguments, original script path, then the script's arguments), without shell evaluation. Both interpreter and script must be accessible within the authorized namespace. Shebang parsing, recursive interpreter resolution and limits on recursion should be standardized; reject cycles. Interpreter paths must not accidentally resolve on the host outside the task environment.</p>
+            <p>Executor selection precedence:</p>
+            <ol>
+              <li>CLI <code>-x</code>.</li>
+              <li>Executor specified by the task description.</li>
+              <li>Applicable format rule.</li>
+              <li>Configured default executor or executor collection.</li>
+            </ol>
+            <p>Format/kind detection and interpreter resolution are logically separate from selecting an executor: pinning an executor does not necessarily disable interpreter resolution. Explicit kind and program arguments remain authoritative. After resolution, placement requirements still apply.</p>
+            <p>Start with ordinary configuration. If introspection becomes useful, expose the effective configuration as read-only <code>/exec/formats</code> (no separate <code>/fmt</code> hierarchy). Namespace bindings can give rules different meanings in different environments: <code>/exec/wasm</code> might be a local WASI executor or an authorized remote collection. A format configuration is policy controlled by the task owner or administrator, not by untrusted program files.</p>
+            <pre tabindex="0" class="chroma"><code class="language-go"><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">FormatResolver</span> <span class="kd">interface</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Resolve</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">ns</span> <span class="nx">NamespaceRef</span><span class="p">,</span> <span class="nx">image</span> <span class="kt">string</span><span class="p">)</span> <span class="p">(</span><span class="nx">Invocation</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">Invocation</span> <span class="kd">struct</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Kind</span>        <span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Executor</span>    <span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Interpreter</span> <span class="p">[]</span><span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Options</span>     <span class="kd">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="nx">json</span><span class="p">.</span><span class="nx">RawMessage</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre>
+            <h2>9. Executor protocol (9P)</h2>
+            <p>The canonical executor interface is a synthetic file server. Independently implemented executors and embedded Go executors must have equivalent semantics. A transport adapter may use local IPC, direct function calls, or remote authenticated 9P connections.</p>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">/exec/
+</span></span><span class="line"><span class="cl">    default                 # optional namespace binding
+</span></span><span class="line"><span class="cl">    formats                 # optional read-only effective config
+</span></span><span class="line"><span class="cl">    &lt;name&gt;/
+</span></span><span class="line"><span class="cl">        info
+</span></span><span class="line"><span class="cl">        options
+</span></span><span class="line"><span class="cl">        clone
+</span></span><span class="line"><span class="cl">        &lt;id&gt;/
+</span></span><span class="line"><span class="cl">            ctl
+</span></span><span class="line"><span class="cl">            spec
+</span></span><span class="line"><span class="cl">            status
+</span></span><span class="line"><span class="cl">            wait
+</span></span></code></pre>
+            <p><code>&lt;id&gt;</code> identifies an allocated execution slot. This document uses one directory per slot directly under the executor (no separate <code>attempts/</code> hierarchy). The submitting manager also supplies a stable execution attempt identifier for idempotency and recovery. A protocol implementation must document how it maps these identifiers and permits lookup after reconnect.</p>
+            <h3>Capabilities</h3>
+            <p>Reading <code>/exec/h9/info</code> might return:</p>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">version 1
+</span></span><span class="line"><span class="cl">type h9
+</span></span><span class="line"><span class="cl">kinds linux-amd64 wasi
+</span></span><span class="line"><span class="cl">namespace h9
+</span></span><span class="line"><span class="cl">namespace-modes root live cached
+</span></span><span class="line"><span class="cl">isolation hardware
+</span></span><span class="line"><span class="cl">pool local
+</span></span><span class="line"><span class="cl">parallel 16
+</span></span><span class="line"><span class="cl">threads yes
+</span></span><span class="line"><span class="cl">preempt yes
+</span></span><span class="line"><span class="cl">ephemeral no
+</span></span><span class="line"><span class="cl">signals interrupt terminate kill
+</span></span><span class="line"><span class="cl">limits mem 32G
+</span></span><span class="line"><span class="cl">devices /dev/gpu
+</span></span></code></pre>
+            <ul>
+              <li><code>kinds</code> lists supported executable formats/ABIs.</li>
+              <li><code>namespace</code> and <code>namespace-modes</code> indicate supported namespace semantics, realization and mapping fidelity.</li>
+              <li><code>isolation</code> describes actual enforced isolation, not just the available filesystem. Suggested initial identifiers: <code>none</code>, <code>os</code>, <code>container</code>, <code>hardware</code>, <code>wasm</code>, <code>browser</code>, <code>isolate</code>. These are not a universally ordered security ranking.</li>
+              <li><code>pool</code> identifies the underlying resource pool. <code>parallel</code> is an executor concurrency limit, not additional machine cores.</li>
+              <li><code>threads</code>, <code>preempt</code>, <code>signals</code>, <code>ephemeral</code>, <code>limits</code> communicate lifecycle and runtime constraints. Advertised limits must correspond to enforceable behavior; unknown or unenforceable hard limits reject the request.</li>
+              <li><code>devices</code> describes local resource availability/capabilities. Actual device access must still be granted and bound into the task namespace.</li>
+            </ul>
+            <p>Metadata is advisory for placement. An executor must independently revalidate compatibility, authority, quotas and availability during admission. Static capability data should change only when the executor is reconfigured; clients must tolerate changes and refresh their view.</p>
+            <h3>Allocate and configure</h3>
+            <p>Open <code>/exec/&lt;name&gt;/clone</code> for read/write. This allocates an execution slot and returns its control fid. Reading that fid returns the allocated slot ID. Writes configure the slot just as writes to <code>&lt;id&gt;/ctl</code> would.</p>
+            <p>The manager sends a resolved execution specification, not the original task description:</p>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">attempt 8a4f3b21-7ad0-4f73-8a17-6db8fb50b15e
+</span></span><span class="line"><span class="cl">task laptop!42
+</span></span><span class="line"><span class="cl">image /bin/whisper
+</span></span><span class="line"><span class="cl">kind linux-amd64
+</span></span><span class="line"><span class="cl">argv whisper -m /models/base.bin /work/talk.wav
+</span></span><span class="line"><span class="cl">dir /work
+</span></span><span class="line"><span class="cl">ns grid!gpu1!ns 8f92a7c1
+</span></span><span class="line"><span class="cl">env LANG en_US
+</span></span><span class="line"><span class="cl">require /models/base.bin
+</span></span><span class="line"><span class="cl">limit mem 4G
+</span></span><span class="line"><span class="cl">option personality &#34;linux&#34;
+</span></span><span class="line"><span class="cl">start
+</span></span></code></pre>
+            <p>The namespace reference identifies the final, authorized composition. Standard streams are in the namespace. There are no <code>fd</code> directives, placement preferences, restart policy or namespace composition commands in this resolved spec. The executor may perform additional realization/staging without changing the task's logical namespace. Executor options are unqualified because the executor is already selected. The optional task label is for correlation, not proof of authority.</p>
+            <p>The <code>start</code> command commits and freezes configuration, validates, realizes the namespace, prepares required content, applies limits, and starts the process. Successful start acknowledges that the execution was launched (it may already have exited by the time the acknowledgement arrives). Failed setup before launch produces a stable terminal setup-failed result. Further configuration changes are rejected. Slow setup may be visible as <code>preparing</code> through <code>status</code>.</p>
+            <p>Suggested framing: one complete directive per 9P write, with optional trailing newline; clients send one line at a time and keep each within the negotiated maximum write size. An implementation must reject malformed commands without partially applying them. If bulk configuration is added later, define its atomicity and framing separately. Reads of ordinary records follow normal 9P offset/count semantics.</p>
+            <h3>Control and results</h3>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">signal interrupt
+</span></span><span class="line"><span class="cl">signal terminate
+</span></span><span class="line"><span class="cl">kill
+</span></span><span class="line"><span class="cl">renew
+</span></span></code></pre>
+            <p>Signal names and supported behavior are advertised; an unsupported signal returns an explicit error. <code>kill</code> is the common forced-termination request, not a guarantee that every backend can immediately stop a process. An executor unable to forcibly terminate must say so and cannot accept a hard preemption requirement. Lease renewal semantics are discussed below.</p>
+            <p>Reading <code>status</code>:</p>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">state running
+</span></span><span class="line"><span class="cl">task laptop!42
+</span></span><span class="line"><span class="cl">attempt 8a4f3b21-7ad0-4f73-8a17-6db8fb50b15e
+</span></span><span class="line"><span class="cl">pid 341
+</span></span></code></pre>
+            <p><code>spec</code> returns the normalized, committed execution spec, excluding credentials and any secret option values. <code>status</code> returns a snapshot. <code>wait</code> blocks until a terminal outcome, then returns an immutable result, readable by multiple authorized clients without consumption:</p>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">reason exit
+</span></span><span class="line"><span class="cl">code 0
+</span></span><span class="line"><span class="cl">elapsed 4.821s
+</span></span></code></pre>
+            <p>Initial reasons: <code>exit</code>, <code>trap</code>, <code>killed</code>, <code>setup-failed</code>, <code>resource-limit</code>, <code>owner-lost</code>. <code>code</code> is optional where the runtime has no meaningful numeric code. Add a diagnostic message when available; diagnostics must not expose secrets. A connection failure is an observation by the manager, not a verified executor exit reason.</p>
+            <pre><code class="language-mermaid">stateDiagram-v2
+    [*] --&gt; allocated
+    allocated --&gt; preparing: start
+    allocated --&gt; expired: unused slot lease
+    preparing --&gt; running: process launched
+    preparing --&gt; failed: setup failure
+    preparing --&gt; killed: cancelled before launch
+    running --&gt; exited: normal/error exit
+    running --&gt; killed: termination confirmed
+    running --&gt; failed: trap or resource failure
+    expired --&gt; [*]
+    exited --&gt; [*]
+    failed --&gt; [*]
+    killed --&gt; [*]
+</code></pre>
+            <h3>Idempotency, leases and disconnects</h3>
+            <ul>
+              <li>Closing a control fid or cancelling a blocking <code>wait</code> read MUST NOT by itself kill an already-running process. 9P <code>Tflush</code> cancels the outstanding request, not the execution. Cancelling <code>start</code> may leave its outcome uncertain; query by attempt ID before retrying.</li>
+              <li>Uncommitted slots expire. Duplicate submissions with the same authenticated owner and attempt ID MUST NOT create a second execution; replaying a committed attempt returns the existing outcome, and mismatched specs conflict. Implementations must retain attempt mappings and terminal outcomes for a documented recovery window. Crash-safe deduplication across executor restarts is only guaranteed if the backend persists sufficient state.</li>
+              <li>Running executions have an owner lease, renewable independently of any one connection. A lease can be maintained by a durable task manager for background services. Expiry requires the executor to stop work if supported and invalidate any attempt-scoped resource access it controls. Leases do not guarantee that an unreachable or noncompliant backend actually stopped. Lease duration, renewal framing, retention and recovery are v1 protocol details to settle.</li>
+              <li>On lost contact, the task manager records an unknown/unreachable outcome, not a confirmed exit. It should attempt reconnect and lookup. A restart onto another executor may duplicate effects if the original process still runs. Conservative policies should avoid restarting non-idempotent work until termination or fencing is established.</li>
+              <li>An executor is responsible for releasing realized namespaces and other runtime resources once execution is confirmed terminal. Namespace export validity and execution lease validity must be coordinated; neither renews the other implicitly.</li>
+            </ul>
+            <p>These rules provide a path to reliable retries, not exactly-once execution. Strong fencing, durable admission records and effect deduplication are higher-level requirements.</p>
+            <h2>10. Go executor API</h2>
+            <p>A small Go interface mirrors the wire semantics. Names and concrete types are illustrative; implementations should be developed against the wire conformance suite.</p>
+            <pre tabindex="0" class="chroma"><code class="language-go"><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">Executor</span> <span class="kd">interface</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Info</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">)</span> <span class="p">(</span><span class="nx">Info</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Options</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">)</span> <span class="p">(</span><span class="nx">json</span><span class="p">.</span><span class="nx">RawMessage</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Start</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">spec</span> <span class="nx">ExecutionSpec</span><span class="p">)</span> <span class="p">(</span><span class="nx">Execution</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Lookup</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">attemptID</span> <span class="kt">string</span><span class="p">)</span> <span class="p">(</span><span class="nx">Execution</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">Execution</span> <span class="kd">interface</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">ID</span><span class="p">()</span> <span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Status</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">)</span> <span class="p">(</span><span class="nx">Status</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Signal</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">signal</span> <span class="kt">string</span><span class="p">)</span> <span class="kt">error</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Kill</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">)</span> <span class="kt">error</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Renew</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">)</span> <span class="kt">error</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Wait</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">)</span> <span class="p">(</span><span class="nx">ExitStatus</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">ExecutionSpec</span> <span class="kd">struct</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Attempt</span>   <span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Task</span>      <span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Image</span>     <span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">ImageHash</span> <span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Kind</span>      <span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Args</span>      <span class="p">[]</span><span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Env</span>       <span class="p">[]</span><span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Dir</span>       <span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Namespace</span> <span class="nx">NamespaceRef</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Limits</span>    <span class="nx">Limits</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Require</span>   <span class="p">[]</span><span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Options</span>   <span class="kd">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="nx">json</span><span class="p">.</span><span class="nx">RawMessage</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre>
+            <p><code>Execution</code> is just an API handle to an execution and its lifecycle/result, not a new kind of process. <code>Args</code> includes argv[0]; environment entries are <code>KEY=VALUE</code>. <code>Start</code> has the same admission/idempotency semantics as the 9P <code>start</code> command. <code>Lookup</code> is scoped to the authenticated caller and recovery window. A local API may wrap an executor directly; a remote implementation wraps the 9P client.</p>
+            <pre tabindex="0" class="chroma"><code class="language-go"><span class="line"><span class="cl"><span class="c1">// Illustrative SDK usage, not an existing API.
+</span></span></span><span class="line"><span class="cl"><span class="c1"></span><span class="nx">backend</span> <span class="o">:=</span> <span class="nx">docker</span><span class="p">.</span><span class="nf">New</span><span class="p">(</span><span class="nx">config</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="nx">srv</span> <span class="o">:=</span> <span class="nx">exec</span><span class="p">.</span><span class="nf">NewServer</span><span class="p">(</span><span class="nx">backend</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="nx">srv</span><span class="p">.</span><span class="nf">Serve</span><span class="p">(</span><span class="nx">listener</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="nx">remote</span> <span class="o">:=</span> <span class="nx">exec</span><span class="p">.</span><span class="nf">NewClient</span><span class="p">(</span><span class="nx">conn</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="nx">execution</span><span class="p">,</span> <span class="nx">err</span> <span class="o">:=</span> <span class="nx">remote</span><span class="p">.</span><span class="nf">Start</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span> <span class="nx">spec</span><span class="p">)</span>
+</span></span></code></pre>
+            <p>Keep the task-level spec distinct from this resolved spec. Task placement, namespace composition directives and supervision policy do not belong in <code>ExecutionSpec</code>. There is no executor-level <code>Load</code> method: resource telemetry belongs to the shared pool interface.</p>
+            <h2>11. Node resource pools and telemetry</h2>
+            <p>A machine may expose native, H9, Docker and WASI executors simultaneously. They usually compete for the same underlying resources. Counting each executor's machine capacity independently would substantially overestimate available capacity.</p>
+            <p>The initial model is one resource pool per node. Executors refer to their pool in <code>info</code>; additional pools can represent genuinely distinct or administratively partitioned resources later.</p>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">/node/
+</span></span><span class="line"><span class="cl">    info
+</span></span><span class="line"><span class="cl">    capacity
+</span></span><span class="line"><span class="cl">    load
+</span></span><span class="line"><span class="cl">    cache
+</span></span><span class="line"><span class="cl">/exec/
+</span></span><span class="line"><span class="cl">    native/info
+</span></span><span class="line"><span class="cl">    h9/info
+</span></span><span class="line"><span class="cl">    docker/info
+</span></span></code></pre>
+            <p>Example <code>capacity</code> and <code>load</code> records:</p>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl"># capacity
+</span></span><span class="line"><span class="cl">cpu 16
+</span></span><span class="line"><span class="cl">mem 32G
+</span></span><span class="line"><span class="cl">gpu 1
+</span></span><span class="line"><span class="cl">gpu-mem 12G
+</span></span></code></pre>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl"># load
+</span></span><span class="line"><span class="cl">cpu 0.23
+</span></span><span class="line"><span class="cl">mem 6G
+</span></span><span class="line"><span class="cl">gpu 0.40
+</span></span><span class="line"><span class="cl">gpu-mem 2G
+</span></span></code></pre>
+            <p>Proposed normalization: utilization ratios are in the range 0–1; memory utilization is expressed as bytes used; <code>cpu</code> capacity denotes logical CPU count. Unknown or unavailable measurements are omitted, not represented as zero. Measurements carry sampling timestamps in the telemetry API. Browser-reported metrics may be estimates; a browser's resource pool is not necessarily the entire host machine.</p>
+            <p>The node-level cache interface answers authorized content-availability queries by hash. Placement can estimate required bytes missing from the pool. The precise cache-query framing is to be agreed with H9/dotfs. It does not belong in each executor's protocol.</p>
+            <p>Per-executor concurrency, configured quotas, supported formats, and runtime limitations are separate constraints. Placement should account for both pool utilization and available executor slots. One pool's capacity must be counted only once, even when several candidate executors reference it. Shared host resources across independently registered nodes are a later accounting problem.</p>
+            <pre><code class="language-mermaid">flowchart TB
+    A[Native executor] --&gt; P[Local resource pool]
+    B[H9 executor] --&gt; P
+    C[Docker executor] --&gt; P
+    P --&gt; H[CPU / memory / GPU / host load]
+    P --&gt; D[Shared dotfs content cache]
+</code></pre>
+            <p>Telemetry is advisory and can become stale. Executors and resource managers retain admission control and enforce actual resource limits. The first version does not require distributed reservations or global capacity accounting.</p>
+            <h2>12. Placement</h2>
+            <p>Placement is performed by the task manager, not the executor or the namespace kernel. It chooses from executors reachable and authorized in the task owner's management namespace. It may run entirely locally, consult remote resource information, or delegate ranking to an external policy.</p>
+            <h3>Dispatch pipeline</h3>
+            <pre><code class="language-mermaid">flowchart TD
+    A[Parse task and resolve executable] --&gt; B[Format resolution and executor selection]
+    B --&gt; C[Discover authorized candidates]
+    C --&gt; D[Filter hard requirements and options]
+    D --&gt; E[Rank by configured placement policy]
+    E --&gt; F[Compose target namespace and export]
+    F --&gt; G[Executor admission and realization]
+    G --&gt; H[Start process]
+    G --&gt;|Definite pre-launch rejection| E
+</code></pre>
+            <p>Some inputs, particularly binaries and mounts supplied by <code>ns remote</code> or <code>node:</code> resources, are only known for a particular candidate. The manager may need to resolve or validate those inputs per candidate. Unknown information is not proof that a hard requirement is satisfied. Namespace preparation and resource admission can fail even after a candidate has passed preliminary filtering.</p>
+            <h3>Candidate selection</h3>
+            <ul>
+              <li><strong>Explicit executor:</strong><code>wanix run -x /n/build1/exec/h9 make</code>. A single explicit instance pins the task and bypasses ranking; it does not bypass authorization or validation.</li>
+              <li><strong>Namespace binding:</strong><code>/exec/default</code>, <code>/exec/wasm</code>, <code>/exec/gpu</code> or a similar alias selects the executors appropriate to an environment.</li>
+              <li><strong>Ordered preferences:</strong> a collection of candidate executors can be constructed with namespace bindings, or supplied explicitly in configuration. A union containing identical filenames does not automatically expose every constituent through an ordinary directory listing; candidate enumeration must preserve the underlying members through an H9 mount-table or explicit collection interface. This is a protocol detail to settle rather than assume.</li>
+              <li><strong>Format dispatch:</strong> chooses a default executor or candidate collection based on the artifact, as described in section 8.</li>
+              <li><strong>Hard constraints:</strong> reject incompatible kinds/architectures, unavailable required local devices, insufficient namespace fidelity, unsatisfied isolation, unsupported execution options, or enforceable limits that cannot be met.</li>
+              <li><strong>Soft preferences:</strong> score eligible candidates using load, locality, latency, cache availability, cost, affinity, or user-defined metrics.</li>
+            </ul>
+            <p>A policy does not grant new authority, weaken hard requirements, or introduce executors outside its input candidate set. A node's advertised GPU can be a local requirement; alternatively, a task can explicitly mount an authorized remote GPU service and accept the associated latency.</p>
+            <h3>Built-in policies</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Policy</th>
+                  <th>Behavior</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>first</code></td>
+                  <td>Preserve declared preference order</td>
+                </tr>
+                <tr>
+                  <td><code>local-first</code></td>
+                  <td>Prefer local eligible executors</td>
+                </tr>
+                <tr>
+                  <td><code>least-loaded</code></td>
+                  <td>Prefer available shared resource capacity</td>
+                </tr>
+                <tr>
+                  <td><code>locality</code></td>
+                  <td>Prefer data locality and minimize missing required bytes</td>
+                </tr>
+                <tr>
+                  <td><code>random</code></td>
+                  <td>Distribute work among eligible candidates</td>
+                </tr>
+                <tr>
+                  <td><code>script</code></td>
+                  <td>Invoke an external placement program</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>A policy ranks candidates rather than allocating resources. The executor makes the final admission decision. On a definitive pre-launch rejection, the manager may try another ranked candidate. On an uncertain submission outcome, it must resolve the attempt before trying another executor unless the task's policy explicitly permits duplicate execution.</p>
+            <h3>Configuration and CLI</h3>
+            <pre tabindex="0" class="chroma"><code class="language-toml"><span class="line"><span class="cl"><span class="p">[</span><span class="nx">placement</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl"><span class="nx">policy</span> <span class="p">=</span> <span class="s2">&#34;local-first&#34;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="p">[</span><span class="nx">placement</span><span class="p">.</span><span class="nx">policies</span><span class="p">.</span><span class="nx">build</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl"><span class="nx">command</span> <span class="p">=</span> <span class="p">[</span><span class="s2">&#34;/bin/place-build&#34;</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="p">[</span><span class="nx">placement</span><span class="p">.</span><span class="nx">policies</span><span class="p">.</span><span class="nx">gpu</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl"><span class="nx">command</span> <span class="p">=</span> <span class="p">[</span><span class="s2">&#34;/bin/place-gpu&#34;</span><span class="p">]</span>
+</span></span></code></pre>
+            <pre tabindex="0" class="chroma"><code class="language-sh"><span class="line"><span class="cl">wanix run --placement build make all
+</span></span><span class="line"><span class="cl">wanix run --placement gpu inference.wasm
+</span></span><span class="line"><span class="cl">wanix run -x h9 make all
+</span></span></code></pre>
+            <p>Proposed precedence: explicit CLI placement policy, task description policy, configured default. A single pinned executor bypasses ranking. An explicitly selected candidate collection still permits ranking within that collection.</p>
+            <h3>External placement policy protocol</h3>
+            <p>A script or executable is a first-class implementation of placement. The manager invokes a configured command with a versioned JSON request on stdin and reads a JSON array of candidate IDs from stdout. stderr is available for diagnostics. It runs in a fixed, configured execution environment so selecting the policy itself does not recursively require placement.</p>
+            <p>Example request (abridged):</p>
+            <pre tabindex="0" class="chroma"><code class="language-json"><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;version&#34;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;task&#34;</span><span class="p">:</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nt">&#34;image&#34;</span><span class="p">:</span> <span class="s2">&#34;/bin/make&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">    <span class="nt">&#34;kind&#34;</span><span class="p">:</span> <span class="s2">&#34;linux-amd64&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">    <span class="nt">&#34;needs&#34;</span><span class="p">:</span> <span class="p">{</span><span class="nt">&#34;mem&#34;</span><span class="p">:</span> <span class="mi">536870912</span><span class="p">},</span>
+</span></span><span class="line"><span class="cl">    <span class="nt">&#34;prefer&#34;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&#34;locality&#34;</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl">  <span class="p">},</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;candidates&#34;</span><span class="p">:</span> <span class="p">[</span>
+</span></span><span class="line"><span class="cl">    <span class="p">{</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;id&#34;</span><span class="p">:</span> <span class="s2">&#34;local-h9&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;executor&#34;</span><span class="p">:</span> <span class="s2">&#34;/exec/h9&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;type&#34;</span><span class="p">:</span> <span class="s2">&#34;h9&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;node&#34;</span><span class="p">:</span> <span class="s2">&#34;local&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;pool&#34;</span><span class="p">:</span> <span class="s2">&#34;local&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;cpu_load&#34;</span><span class="p">:</span> <span class="mf">0.85</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;missing_bytes&#34;</span><span class="p">:</span> <span class="mi">0</span>
+</span></span><span class="line"><span class="cl">    <span class="p">},</span>
+</span></span><span class="line"><span class="cl">    <span class="p">{</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;id&#34;</span><span class="p">:</span> <span class="s2">&#34;build1-h9&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;executor&#34;</span><span class="p">:</span> <span class="s2">&#34;/n/build1/exec/h9&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;type&#34;</span><span class="p">:</span> <span class="s2">&#34;h9&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;node&#34;</span><span class="p">:</span> <span class="s2">&#34;build1&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;pool&#34;</span><span class="p">:</span> <span class="s2">&#34;build1&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;cpu_load&#34;</span><span class="p">:</span> <span class="mf">0.12</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;missing_bytes&#34;</span><span class="p">:</span> <span class="mi">1048576</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">  <span class="p">]</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre>
+            <p>Candidate IDs are unique within this request. Paths are descriptive and namespace-relative, not new authority. The full v1 request schema should include relevant capabilities, pool snapshots and timestamps, required content estimates, and available executor slots where known. It should not include credentials, secret environment variables, or unrelated user files. Unknown metrics are omitted or null and must be handled explicitly by policy implementations.</p>
+            <p>A least-loaded placement policy can be as small as:</p>
+            <pre tabindex="0" class="chroma"><code class="language-sh"><span class="line"><span class="cl"><span class="cp">#!/bin/sh
+</span></span></span><span class="line"><span class="cl"><span class="cp"></span>jq -c <span class="s1">&#39;[.candidates | sort_by(.cpu_load // 2) | .[].id]&#39;</span>
+</span></span></code></pre>
+            <p>The result is an ordered list:</p>
+            <pre tabindex="0" class="chroma"><code class="language-json"><span class="line"><span class="cl"><span class="p">[</span><span class="s2">&#34;build1-h9&#34;</span><span class="p">,</span> <span class="s2">&#34;local-h9&#34;</span><span class="p">]</span>
+</span></span></code></pre>
+            <p>Proposed v1 response semantics:</p>
+            <ul>
+              <li>Only IDs from the current request may appear. Duplicates are rejected.</li>
+              <li>Omitted candidates are excluded by policy; an empty list means no acceptable placement.</li>
+              <li>Nonzero exit status, invalid output, timeout, or excess output is a policy failure. Do not silently fall back to a less restrictive policy unless explicitly configured.</li>
+              <li>Cancellation propagates to the policy program. Run sets bounded input/output and execution time and treats policy stdout as data, not shell commands.</li>
+            </ul>
+            <p>A script can optionally receive a restricted management namespace containing authorized node tags, executor descriptions and custom metrics. It must not inherit unrestricted administrative credentials merely because the manager invokes it. The same policy can be implemented as an embedded Go function:</p>
+            <pre tabindex="0" class="chroma"><code class="language-go"><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">Placer</span> <span class="kd">interface</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Place</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">req</span> <span class="nx">PlacementRequest</span><span class="p">)</span> <span class="p">([]</span><span class="nx">CandidateID</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre>
+            <p>This contract permits both a simple shell script and a sophisticated scheduler to drive the same task manager. Global scheduling, reservations and cross-task fairness can evolve separately.</p>
+            <h2>13. Task management and supervision</h2>
+            <p>The task manager exposes managed work through another synthetic filesystem:</p>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">/task/
+</span></span><span class="line"><span class="cl">    clone
+</span></span><span class="line"><span class="cl">    &lt;id&gt;/
+</span></span><span class="line"><span class="cl">        ctl
+</span></span><span class="line"><span class="cl">        spec
+</span></span><span class="line"><span class="cl">        status
+</span></span><span class="line"><span class="cl">        wait
+</span></span><span class="line"><span class="cl">        events
+</span></span><span class="line"><span class="cl">        exec
+</span></span></code></pre>
+            <p>Opening <code>clone</code> allocates a task and returns its control fid. Read the task ID, write task description directives, then write <code>start</code>. A serialized task file can be loaded by a client and submitted using these same directives. Allocation does not automatically execute anything.</p>
+            <p><code>spec</code> describes the committed task. <code>status</code> reports lifecycle, current execution reference, and restart count. <code>exec</code> identifies the current executor and execution slot/attempt, if any. <code>wait</code> returns the final task outcome, not the outcome of each intermediate execution. <code>events</code> can report intermediate execution changes for supervisors and UI clients. Its framing, cursor and retention behavior are proposed interfaces still to be standardized.</p>
+            <h3>Ownership and lifetime</h3>
+            <p>Task ownership is independent of the selected execution node. A CLI or browser can own an interactive task; a persistent node or supervisor can own a service. Closing a submitting UI need not stop durable work. Durable ownership requires durable task records and namespaces whose providers and exports remain accessible after the client leaves.</p>
+            <p>A task that uses an ephemeral origin namespace cannot be made durable just by moving its record. Its inputs, outputs and I/O must be rooted in persistent or independently reachable services. Ownership handoff must transfer the lease and appropriate authority, and fail if those dependencies cannot be retained. The handoff protocol is future work.</p>
+            <h3>Supervision</h3>
+            <p>A supervisor is an ordinary program consuming the task interface. It can observe wait records, trap or handle failure events, and start or restart work. Basic restart policies (<code>never</code>, <code>on-failure</code>, <code>always</code>) may be implemented by the manager or a standard supervisor using the same lifecycle interfaces. Restart intensity and backoff prevent runaway restart loops.</p>
+            <p>The Erlang/OTP-inspired extensions in the original notes are useful here: task monitoring, optional task links and failure notifications, supervision trees, one-for-one and group restart strategies. They need not be primitives of the executor protocol. Similarly, rolling updates replace executions rather than live-swapping program memory. Task descriptions and versioned dotfs trees can serve as deployment artifacts.</p>
+            <p>A task can be placed again after a confirmed process exit. Live process migration, transparent checkpoint/restore and arbitrary cross-runtime <code>exec</code> are not required for v1. Re-placement means starting an ordinary new process; the task's identity and history can persist across that transition.</p>
+            <h3>Higher-level cluster manager</h3>
+            <p>An optional reconciler can maintain desired service replicas using Run, without becoming part of Run:</p>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">/cluster/apps/transcribe/spec
+</span></span><span class="line"><span class="cl">/cluster/apps/transcribe/status
+</span></span><span class="line"><span class="cl">/cluster/svc/transcribe
+</span></span></code></pre>
+            <p>The reconciler reads desired state, ranks eligible executors, starts tasks, observes readiness and exit results, and replaces failed executions. A stable service name can forward connections to ready instances. Shared, durable desired state and any leader-election/fencing mechanism are external dependencies. Neither the registry nor the executor needs to understand deployments or replica sets.</p>
+            <h2>14. CLI experience</h2>
+            <p>The CLI is a consumer of the same task and executor contracts, with convenient defaults. Syntax below is illustrative, not a frozen command-line grammar.</p>
+            <pre tabindex="0" class="chroma"><code class="language-sh"><span class="line"><span class="cl"><span class="c1"># Auto-detect executable format and choose an executor.</span>
+</span></span><span class="line"><span class="cl">wanix run hello.wasm
+</span></span><span class="line"><span class="cl">wanix run ./linux-binary
+</span></span><span class="line"><span class="cl">wanix run app.js
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># Choose the execution mechanism explicitly.</span>
+</span></span><span class="line"><span class="cl">wanix run -x native make all
+</span></span><span class="line"><span class="cl">wanix run -x h9 ./tool
+</span></span><span class="line"><span class="cl">wanix run -x wasi tool.wasm
+</span></span><span class="line"><span class="cl">wanix run -x docker -o <span class="nv">image</span><span class="o">=</span>alpine /bin/sh
+</span></span><span class="line"><span class="cl">wanix run -x browser -o <span class="nv">width</span><span class="o">=</span><span class="m">1920</span> -o <span class="nv">height</span><span class="o">=</span><span class="m">1080</span> render.js
+</span></span><span class="line"><span class="cl">wanix run -x build1 make all
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># Use a portable task description or placement policy.</span>
+</span></span><span class="line"><span class="cl">wanix run -f build.task
+</span></span><span class="line"><span class="cl">wanix run --placement build make all
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># Compose the environment (host paths require appropriate grants).</span>
+</span></span><span class="line"><span class="cl">wanix run -x wasi --bind <span class="s2">&#34;</span><span class="nv">$PWD</span><span class="s2">:/work:ro&#34;</span> scanner.wasm
+</span></span><span class="line"><span class="cl">wanix run -x build1 --bind <span class="s2">&#34;</span><span class="nv">$PWD</span><span class="s2">:/src&#34;</span> make all
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># Separate executor options from program arguments.</span>
+</span></span><span class="line"><span class="cl">wanix run -x h9 -o <span class="nv">personality</span><span class="o">=</span>linux -- gcc -o main main.c
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># Discover available executor options dynamically.</span>
+</span></span><span class="line"><span class="cl">wanix run -x docker --help
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># Persistent background work; the manager owns its lifetime.</span>
+</span></span><span class="line"><span class="cl">wanix run -d --restart on-failure server
+</span></span></code></pre>
+            <p><code>-x</code> selects an executor instance or collection; <code>-o key=value</code> passes an executor-specific option. The CLI converts values according to the executor's option schema (for structured values, accept explicit JSON); invalid or ambiguous values are errors. Options before the program name are Run options; everything after it belongs to the program. <code>--</code> explicitly ends Run option parsing. Instance-level administrative configuration is not a command-line escape hatch for tasks.</p>
+            <p>Task inspection and management might use <code>wanix ps</code>, <code>wanix wait</code>, <code>wanix kill</code> and related commands, or direct file access. Logs can be provided by binding output to persistent files or logging services in the namespace; a separate executor logs protocol is not necessary. Exact command names for task management, binding flags and background-mode ownership are intentionally left open.</p>
+            <h3>End-to-end example: local and remote GPU execution</h3>
+            <p>A user prepares a task containing a Linux binary, a model and input files from their laptop, but requires a GPU on the execution node.</p>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">version 1
+</span></span><span class="line"><span class="cl">name transcribe
+</span></span><span class="line"><span class="cl">image /bin/whisper
+</span></span><span class="line"><span class="cl">kind linux-amd64
+</span></span><span class="line"><span class="cl">argv whisper -m /models/base.bin /work/talk.wav
+</span></span><span class="line"><span class="cl">ns copy
+</span></span><span class="line"><span class="cl">bind node:/dev/gpu /dev/gpu
+</span></span><span class="line"><span class="cl">require /models/base.bin
+</span></span><span class="line"><span class="cl">needs device /dev/gpu
+</span></span><span class="line"><span class="cl">prefer locality
+</span></span><span class="line"><span class="cl">executor /exec/gpu
+</span></span></code></pre>
+            <ol>
+              <li>Run reads the description and discovers eligible GPU executors from the management namespace. The local and remote candidates refer to their respective resource pools.</li>
+              <li>The placement policy considers runtime compatibility, device availability, isolation constraints, load and required bytes missing from each candidate's cache.</li>
+              <li>Run selects <code>gpu1</code>, composes a target-side H9 namespace containing an authorized export of the laptop's files, the local GPU service and namespace-based standard streams.</li>
+              <li>Run allocates an execution slot and submits the resolved namespace reference, image, arguments and applicable options. The executor attaches to the namespace and realizes it using live mounts and dotfs caching.</li>
+              <li>After the required content is locally available and verified, the executor starts the program. The GPU is accessed locally; file I/O follows the namespace.</li>
+              <li>The executor reports the ordinary process result through <code>wait</code>. The task manager releases resources, records the outcome and decides whether to restart according to policy.</li>
+            </ol>
+            <p>A remote executor is not the only way to borrow a GPU: if the device is represented by a network-capable file protocol, a local executor could consume a remote GPU service mounted in the namespace. Performance and security depend on that device protocol. Run need not implement it.</p>
+            <h2>15. Security and failure model</h2>
+            <p>Run must separate the following authorities:</p>
+            <ul>
+              <li>Discovering an executor versus using it.</li>
+              <li>Starting a process versus controlling or inspecting another user's executions.</li>
+              <li>Exporting a namespace versus attaching to an export.</li>
+              <li>Accessing a resource through the namespace versus escaping the namespace on a weakly isolated host.</li>
+              <li>Receiving a task-specific credential versus accessing the owner’s machine or account keys.</li>
+            </ul>
+            <p>For local standalone use, OS identity, local permissions and explicit exports may suffice. Remote deployments can integrate Wanix ID to issue machine/service credentials and request additional authorization, and Wanix Link to establish authenticated connections. These are adapters; the executor protocol does not embed OAuth flows, rely on a particular transport, or assume a trusted global network. Service authorization is enforced at the executor and namespace provider, not inferred from reachability or a caller-provided owner string.</p>
+            <p>Executable inputs and format rules should be validated without executing untrusted parsing hooks. Backends must not inherit host secrets, unrelated environment variables or file descriptors by default. Weak isolation should be treated as unsuitable for untrusted programs. Namespace references, status, logs and error messages must not reveal bearer credentials. Cache access and administrative options must remain scoped to the caller's authority.</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Failure</th>
+                  <th>Required handling</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>No eligible executor</td>
+                  <td>Clear placement error with non-sensitive reasons</td>
+                </tr>
+                <tr>
+                  <td>Executor refuses admission</td>
+                  <td>Try another ranked candidate only if launch definitely did not occur</td>
+                </tr>
+                <tr>
+                  <td>Required file missing or hash mismatch</td>
+                  <td>Fail setup without starting the program</td>
+                </tr>
+                <tr>
+                  <td>Namespace export expires/revoked</td>
+                  <td>Provider invalidates access; manager/executor applies applicable termination policy</td>
+                </tr>
+                <tr>
+                  <td>Client disconnects</td>
+                  <td>Respect owner/lease policy; do not infer process exit</td>
+                </tr>
+                <tr>
+                  <td>Executor unreachable</td>
+                  <td>Mark outcome unknown and attempt reconciliation</td>
+                </tr>
+                <tr>
+                  <td>Process exits</td>
+                  <td>Record result; supervisor decides restart</td>
+                </tr>
+                <tr>
+                  <td>Node restarts</td>
+                  <td>Recover if supported; otherwise expose uncertainty and documented loss of state</td>
+                </tr>
+                <tr>
+                  <td>Task manager disappears</td>
+                  <td>Owner lease eventually expires unless ownership is durably retained</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>Exactly-once side effects, distributed transactions, and automatic recovery of arbitrary running process state are explicitly outside initial scope.</p>
+            <h2>16. Implementation plan and conformance</h2>
+            <p>The independent workstreams should converge on protocol fixtures and conformance tests rather than a shared monolithic implementation.</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Track</th>
+                  <th>Deliverable</th>
+                  <th>Dependencies</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>run/spec</code></td>
+                  <td>Task and resolved execution parsing, serialization, validation</td>
+                  <td>Agreed text grammar and fixtures</td>
+                </tr>
+                <tr>
+                  <td><code>run/exec</code></td>
+                  <td>9P server/client, Go interfaces, lifecycle tests</td>
+                  <td>Execution contract; fake backend</td>
+                </tr>
+                <tr>
+                  <td>H9 namespace realization</td>
+                  <td>References, exports, adapter and cleanup semantics</td>
+                  <td>Existing H9 kernel; dotfs interfaces</td>
+                </tr>
+                <tr>
+                  <td><code>run/exec/native</code></td>
+                  <td>Reference native backend</td>
+                  <td>Executor API; realization adapter</td>
+                </tr>
+                <tr>
+                  <td><code>run/exec/h9</code></td>
+                  <td>H9 isolated backend</td>
+                  <td>Executor API; H9 integration</td>
+                </tr>
+                <tr>
+                  <td><code>run/exec/wasi</code></td>
+                  <td>WASI backend</td>
+                  <td>Executor API; filesystem adapter</td>
+                </tr>
+                <tr>
+                  <td>Other executors</td>
+                  <td>Docker, SSH, browser, additional adapters</td>
+                  <td>Executor API; runtime-specific realization</td>
+                </tr>
+                <tr>
+                  <td><code>run/format</code></td>
+                  <td>Format detection, interpreter resolution</td>
+                  <td>Task model; test artifacts</td>
+                </tr>
+                <tr>
+                  <td><code>run/place</code></td>
+                  <td>Built-in policies and external script runner</td>
+                  <td>Capability/telemetry/request fixtures</td>
+                </tr>
+                <tr>
+                  <td><code>run/task</code></td>
+                  <td>Task allocation, state, submission, wait and recovery</td>
+                  <td>Executor client; namespace and placement interfaces</td>
+                </tr>
+                <tr>
+                  <td><code>run/supervise</code></td>
+                  <td>Restart policies and supervisor programs</td>
+                  <td>Task lifecycle/events</td>
+                </tr>
+                <tr>
+                  <td><code>run/cmd</code></td>
+                  <td>CLI, config, dynamic option help</td>
+                  <td>Task and executor client contracts</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>Suggested integration milestones:</p>
+            <ol>
+              <li>Freeze initial task/execution grammar, namespace reference contract and executor lifecycle. Publish fake executor, fake namespace provider, parser fixtures and conformance harness.</li>
+              <li>Bring up the native and H9 executors with a local namespace, conventional standard streams, format detection and explicit execution selection. Run must be useful without Grid infrastructure.</li>
+              <li>Add WASI and a second independent runtime, node resource telemetry, shared dotfs realization and configurable script placement.</li>
+              <li>Run across two nodes using authenticated 9P and optional Link/ID adapters. Test reconnection, leases, cache locality and duplicate submission.</li>
+              <li>Add persistent task ownership, supervision, more executors and optional higher-level orchestration.</li>
+            </ol>
+            <h3>Minimum conformance cases</h3>
+            <ul>
+              <li>Task file round-trip, quoting, empty arguments, ordered namespace operations, unknown directive rejection, option validation and no implicit shell evaluation.</li>
+              <li><code>clone</code> allocation followed by control-fid ID read; configuration and <code>start</code>; consistent normalized <code>spec</code>; independent status and wait readers.</li>
+              <li>Valid and invalid namespace attachment, local/remote provider parity, namespace lifetime, revocation on existing fids, root mapping and isolation claims.</li>
+              <li>Stdio through namespace files, including pipes and null streams; no unintended host I/O inheritance.</li>
+              <li>Successful process result, nonzero exit, setup failure, supported and unsupported signals, forced cancellation behavior and cleanup.</li>
+              <li>Duplicate start and spec mismatch, disconnect during start, lookup after reconnect, wait cancellation, unused-slot expiry and owner-lease expiry.</li>
+              <li>Required file caching and hash verification, rejected unsupported materialization, shared-pool accounting and authorized cache lookup.</li>
+              <li>Explicit selection precedence, format/interpreter detection, ambiguous executable classification, per-type options and administrative restrictions.</li>
+              <li>Policy script ranking, invalid IDs, duplicate IDs, empty results, failure, timeout and prevention of recursive placement or bypassing hard requirements.</li>
+              <li>A task cannot obtain access to an executor, namespace, control file or cache content merely by guessing its name or ID.</li>
+            </ul>
+            <h2>17. Decisions and remaining protocol work</h2>
+            <p>The design direction established in discussion is:</p>
+            <ul>
+              <li>Run manages tasks and ordinary processes; there is no special capitalized process abstraction.</li>
+              <li>Allocate task, namespace and execution objects using <code>clone</code>, not <code>new</code>.</li>
+              <li>The Hyper9 namespace kernel owns namespace semantics; the executor realizes the authorized reference in its runtime. dotfs is a central part of efficient realization.</li>
+              <li>I/O is through the namespace, with no separate stdio transport or FD mapping field in the execution specification.</li>
+              <li>Host load and content cache are shared across executors through a node/resource-pool model.</li>
+              <li>Executors are self-describing and support executor-specific options separately from administrative configuration and program arguments.</li>
+              <li>Run includes configurable format dispatch and scriptable placement. Configuration comes first; <code>/exec/formats</code> is optional read-only introspection.</li>
+              <li>9P is the canonical executor protocol, independent of Link and ID. Isolation must be described accurately and evaluated separately from namespace composition.</li>
+            </ul>
+            <p>Before calling this a stable v1 specification, settle:</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Topic</th>
+                  <th>Remaining decision</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>H9 namespace integration</td>
+                  <td>Reconcile proposed export/reference operations with the actual namespace kernel API; define attachment authentication, composition consistency and handle cleanup</td>
+                </tr>
+                <tr>
+                  <td>Stdio</td>
+                  <td>Finalize conventional paths, access modes, console semantics and default stream behavior</td>
+                </tr>
+                <tr>
+                  <td>Task/control grammar</td>
+                  <td>Freeze quoting, numeric units, canonical serialization, command framing, errors and extension/version rules</td>
+                </tr>
+                <tr>
+                  <td>Executor identity/recovery</td>
+                  <td>Finalize slot vs attempt lookup, admission persistence, replay retention and idempotency across crashes</td>
+                </tr>
+                <tr>
+                  <td>Lease lifecycle</td>
+                  <td>Define renewal timing, authority, expiry, fencing and ownership handoff</td>
+                </tr>
+                <tr>
+                  <td>Capability vocabulary</td>
+                  <td>Standardize executable kinds, namespace mapping/realization modes, isolation guarantees and enforceable limits</td>
+                </tr>
+                <tr>
+                  <td>dotfs realization</td>
+                  <td>Define cache query wire contract, unindexed/live file handling, prefetch, writable materialization and synchronization</td>
+                </tr>
+                <tr>
+                  <td>Placement</td>
+                  <td>Freeze candidate enumeration (especially unions), telemetry format, input/output JSON schema and option merge/eligibility rules</td>
+                </tr>
+                <tr>
+                  <td>CLI/configuration</td>
+                  <td>Confirm flags, task management commands, executor installation/discovery and schema-driven option parsing</td>
+                </tr>
+                <tr>
+                  <td>Supervision</td>
+                  <td>Define task events, monitoring, restart/backoff semantics and persistent ownership</td>
+                </tr>
+              </tbody>
+            </table>
+            <h3>Source notes</h3>
+            <ul>
+              <li><code>wanix-proc-placement.md</code> (November 29, 2026): original task/executor, namespace, dotfs, placement and supervision sketch. This design deliberately uses ordinary process terminology, moves host load/cache out of the executor, and replaces older allocation and stdio proposals with the later discussion's decisions.</li>
+              <li><code>Linking self-hosted Wanix servers to wanix.io.md</code> (November 28, 2026): Grid identity, connectivity and storage context; these responsibilities now sit primarily in Wanix ID, Wanix Link and dotfs rather than Run.</li>
+              <li>Subsequent Wanix Grid and Wanix Run design conversation (November 30, 2026): standalone roles, Hyper9 namespace references, <code>clone</code> conventions, executor options, format resolution and script placement.</li>
+            </ul>
+            <p>No claim is made that the proposed APIs currently exist in the repositories. Backend/platform support, H9 integration details and the remaining protocol decisions require implementation validation.</p>
+          </div>
+          <div class="doc-foot meta"><span>linked from: <a href="/docs/wanix/grid">doc 2026-11-30</a></span></div>
+        </article>
+      </main>
+      <footer class="foot">
+        <span>
+          [ 
+          <a href="/docs/wanix/run.txt" title="this page as plain text">txt</a>
+          · <a href="/feeds" title="feeds">rss</a> · 
+          <a href="https://github.com/progrium/progrium.xyz/blob/main/docs/wanix/run.md" title="this page&#39;s source on GitHub">edit</a>
+          ]
+        </span>
+        <span class="elsewhere">
+          <a href="/newsletter"><strong>newsletter</strong></a><a href="https://github.com/progrium">github</a><a href="https://mas.to/@progrium">mastodon</a>
+          <a href="https://bsky.app/profile/progrium.bsky.social">bsky</a>
+          <a href="https://x.com/progrium">x</a>
+        </span>
+        <span class="tended">
+          <span class="keys">
+            <button type="button" class="key small" id="modekey" aria-label="switch between light and dark">◐ <span class="mk-l">dark</span></button>
+            <button type="button" class="key small" id="bootkey" title="boot 9/ux: browse this site as files (reload to exit)">🖥️ boot 9/ux</button>
+          </span>
+          <span>
+            last tended 2026-12-01 ·
+            <span class="built">
+              built with 
+              <a href="https://progrium.github.io/taragen/">taragen</a>
+            </span>
+          </span>
+        </span>
+      </footer>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Wanix Link · progrium</title>
+    <meta name="description" content="Architecture and protocol specification for Wanix Link, a self-hostable, identity-addressed service network."/>
+    <script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+    <link rel="preload" href="/_assets/fonts/Recursive.woff2" as="font" type="font/woff2" crossorigin="anonymous"/>
+    <link rel="stylesheet" href="/_assets/style.css"/>
+    <script src="/_assets/site.js" defer></script>
+    <link rel="icon" href="/_assets/glider.svg"/>
+    <link rel="alternate" type="application/rss+xml" title="progrium.xyz: everything" href="/feed.xml"/>
+    <link rel="alternate" type="application/rss+xml" title="progrium.xyz: articles" href="/articles/feed.xml"/>
+    <link rel="alternate" type="application/rss+xml" title="progrium.xyz: logs" href="/logs/feed.xml"/>
+    <link rel="alternate" type="text/plain" href="/docs/wanix/link.txt"/>
+    <link rel="canonical" href="https://progrium.xyz/docs/wanix/link"/>
+    <meta property="og:site_name" content="progrium.xyz"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:title" content="Wanix Link"/>
+    <meta property="og:description" content="Architecture and protocol specification for Wanix Link, a self-hostable, identity-addressed service network."/>
+    <meta property="og:url" content="https://progrium.xyz/docs/wanix/link"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:creator" content="@progrium"/>
+    <meta property="og:image" content="https://progrium.xyz/docs/wanix/link.card.png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="article:published_time" content="2026-11-30T00:00:00Z"/>
+    <script>
+      window.op=window.op||function(){var n=[];return new Proxy(function(){arguments.length&&n.push([].slice.call(arguments))},{get:function(t,r){return"q"===r?n:function(){n.push([r].concat([].slice.call(arguments)))}} ,has:function(t,r){return"q"===r}}) }();
+      window.op('init', {
+      clientId: '3d352d3c-32fd-4fc2-b5a7-a79320e8cd9b',
+      trackScreenViews: true,
+      trackOutgoingLinks: true,
+      trackAttributes: true,
+      });
+    </script>
+    <script src="https://openpanel.dev/op1.js" defer async></script>
+  </head>
+  <body>
+    <div class="site">
+      <header class="head">
+        <svg class="mark" viewBox="8 8 124 124" aria-hidden="true">
+          <path stroke-width="122" stroke-dasharray="2,38" d="m9,70h122M70,9v122"></path>
+          <path stroke-width="33" stroke-linecap="round" d="m70,30h0m40,40h0m-80,40v0m40,0h0m40,0h0"></path>
+        </svg>
+        <a class="wordmark" href="/">progrium</a><span class="who">Jeff Lindsay</span>
+        <nav class="nav" aria-label="Site"><a href="/articles">articles</a><a href="/logs">logs</a><a href="/projects">projects</a><a href="/about">about</a></nav>
+      </header>
+      <main>
+        <article class="post doc">
+          <div class="byline">doc · draft · updated 2026-11-30</div>
+          <h1>Wanix Link</h1>
+          <p class="doc-dek">Architecture and protocol specification for Wanix Link, a self-hostable, identity-addressed service network.</p>
+          <div class="body">
+            <p><em>Architecture and protocol specification · Working draft · November 30, 2026</em></p>
+            <p>Link is a self-hostable, identity-addressed service network. It connects applications, machines, browser runtimes and other nodes without requiring a host-level VPN. It combines a registry, an authenticated peer transport, a relay and an optional public HTTP gateway. It is the networking component of Wanix Grid, but is designed to be useful independently.</p>
+            <p>This document specifies proposed v1 contracts. It consolidates the Grid networking discussion and supersedes the earlier assumption that each Wanix server requires its own custom public reverse tunnel. It does not specify a new NAT traversal or encryption protocol. The initial transport implementation should be evaluated against Tailcat; Iroh is an alternative. Concrete upstream adapter APIs are not frozen by this document.</p>
+            <h2>1. Goals and boundaries</h2>
+            <ul>
+              <li>Connect to named services on authorized nodes, regardless of their physical network or public IP.</li>
+              <li>Support native programs, embedded applications, H9 services and browser nodes. Both sides can initiate connections.</li>
+              <li>Use direct encrypted connections where practical; fall back to a relay. Provide a relay-only privacy mode.</li>
+              <li>Provide a small CLI, Go library and embeddable server, without requiring a virtual network interface, privileged routing changes, H9, Wanix Run, dotfs or Hankoid.</li>
+              <li>Use Wanix ID (Hankoid) as the default identity and authorization provider for Grid, through replaceable interfaces. Standalone installations can use static key policies.</li>
+              <li>Publish selected HTTP services using an ordinary public hostname and existing ingress infrastructure. Public ingress is distinct from private connectivity.</li>
+              <li>Keep the initial deployment simple: one coordination server per administrative network, with persistent state and explicitly acknowledged availability limits.</li>
+            </ul>
+            <p>Non-goals for v1: a general IP overlay, subnet routing, exit nodes, arbitrary public TCP/UDP ingress, globally federated discovery, transparent service migration, a scheduler, resource inventory, a new cryptographic protocol, or a mandatory synthetic filesystem for the control plane.</p>
+            <h3>Component boundaries</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Component</th>
+                  <th>Responsibility</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Link registry</strong></td>
+                  <td>Node identity binding, names, endpoints, presence, service records and publication records</td>
+                </tr>
+                <tr>
+                  <td><strong>Link transport</strong></td>
+                  <td>Authenticated byte streams, backend selection, direct/relayed path management</td>
+                </tr>
+                <tr>
+                  <td><strong>Link relay</strong></td>
+                  <td>Rendezvous and fallback packet/connection forwarding under admission and quota policy</td>
+                </tr>
+                <tr>
+                  <td><strong>Link gateway</strong></td>
+                  <td>Public HTTP routing to explicitly published private services</td>
+                </tr>
+                <tr>
+                  <td><strong>Wanix ID / Hankoid</strong></td>
+                  <td>Human and machine identities, enrollment, token issuance, approval, grants and revocation</td>
+                </tr>
+                <tr>
+                  <td><strong>Hyper9</strong></td>
+                  <td>Namespace composition, local and remote service consumption, isolation</td>
+                </tr>
+                <tr>
+                  <td><strong>Wanix Run</strong></td>
+                  <td>Tasks, executors, placement, supervision and resource policy</td>
+                </tr>
+                <tr>
+                  <td><strong>dotfs</strong></td>
+                  <td>Persistent files, synchronization, content addressing and distribution</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>A grid server may embed all Link subsystems and ID alongside storage. Link does not import any Grid-specific runtime code. In particular, the registry does not contain executor load, task state or filesystem contents. Clients fetch those directly from the appropriate services.</p>
+            <h2>2. Architecture and topology</h2>
+            <pre><code class="language-mermaid">flowchart TD
+    Internet[Public HTTP clients] --&gt; Edge[Cloudflare Tunnel / other ingress]
+    Edge --&gt; Gateway[Link HTTP gateway]
+    ID[Wanix ID or other credential authority] -. issues credentials .-&gt; A
+    ID -. issues credentials .-&gt; B
+    ID -. issuer metadata and revocation .-&gt; Registry
+    subgraph Server[Link server - initial single deployment]
+        Registry[Registry + policy + persistent state]
+        Relay[Private relay / rendezvous]
+        Gateway
+    end
+    subgraph Peers[Independent nodes]
+        A[Laptop / embedded app]
+        B[Server / H9 node]
+        C[Browser node]
+    end
+    A -. register / resolve .-&gt; Registry
+    B -. register / resolve .-&gt; Registry
+    C -. register / resolve .-&gt; Registry
+    A &lt;--&gt;|direct encrypted stream| B
+    A &lt;--&gt;|encrypted relay traffic| Relay
+    B &lt;--&gt;|encrypted relay traffic| Relay
+    C &lt;--&gt;|encrypted relay traffic| Relay
+    Gateway --&gt;|authorized Link connection| B
+    Gateway -. read publications .-&gt; Registry
+</code></pre>
+            <p>The registry is not on the ordinary private data path. A node resolves a service, obtains connection authority if required, then dials its peer directly or through the relay. A peer can both listen and dial using one logical node identity. Directness is a property of a connection, not of an advertised service.</p>
+            <p>The server is initially a single coordination point and may also run a node. Established direct connections may survive a server failure until their existing authorization expires; registry operations, fresh authorizations, relay traffic and gateway traffic may not. Section 13 defines this explicitly.</p>
+            <p>A Link network is an administrative and trust domain, not an execution boundary. A Wanix Grid usually uses one Link network. A standalone Link installation is the same networking system without the other Grid components. A node can join several networks through separately configured identities, keys and sessions; v1 does not merge those networks or federate their registries.</p>
+            <h2>3. Addressing and identities</h2>
+            <h3>Names and identities</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Identifier</th>
+                  <th>Meaning</th>
+                  <th>Lifetime</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Network ID</td>
+                  <td>Stable identifier of an administrative Link network, distinct from its base URL</td>
+                  <td>Network lifetime</td>
+                </tr>
+                <tr>
+                  <td>Principal</td>
+                  <td>Issuer-qualified identity <code>(iss, sub)</code> of the owner, machine, user or service</td>
+                  <td>Identity-provider lifecycle</td>
+                </tr>
+                <tr>
+                  <td>Node ID</td>
+                  <td>Registry-assigned opaque ID for a Link node</td>
+                  <td>Until removed</td>
+                </tr>
+                <tr>
+                  <td>Node name</td>
+                  <td>Human-friendly alias unique within a network</td>
+                  <td>Renameable</td>
+                </tr>
+                <tr>
+                  <td>Session ID</td>
+                  <td>Random ID for an active registration</td>
+                  <td>Presence session</td>
+                </tr>
+                <tr>
+                  <td>Generation</td>
+                  <td>Increasing fencing number for the node's active session</td>
+                  <td>Re-registration</td>
+                </tr>
+                <tr>
+                  <td>Transport identity</td>
+                  <td>Backend-specific public key or equivalent authenticated identity</td>
+                  <td>Until rotated</td>
+                </tr>
+                <tr>
+                  <td>Service ID</td>
+                  <td>Opaque stable identity of an advertised service</td>
+                  <td>Until removed</td>
+                </tr>
+                <tr>
+                  <td>Service name</td>
+                  <td>Human-friendly name unique within a node</td>
+                  <td>Renameable</td>
+                </tr>
+                <tr>
+                  <td>Publication ID</td>
+                  <td>Identity of a public hostname route</td>
+                  <td>Until removed</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>A node is not necessarily a machine: a desktop daemon, application process, container, browser tab or H9 runtime can each register as a node. One principal may own several nodes, subject to policy. An ephemeral node does not need a persistent name or a persistent machine enrollment. It does need an authorized principal and session-bound transport key. Browser nodes may initially use user-delegated, narrowly scoped registration authority rather than a durable machine credential.</p>
+            <p>Node identity is independent of endpoint and IP changes. Principal identity is independent of human-readable names. A transport key must be bound to the registered node, not merely supplied by a client without proof.</p>
+            <h3>Dial syntax</h3>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">build1!9p
+</span></span><span class="line"><span class="cl">build1!ssh
+</span></span><span class="line"><span class="cl">home!web
+</span></span><span class="line"><span class="cl">grid!build1!9p
+</span></span></code></pre>
+            <p>The first three forms are Link-relative addresses using the configured network. The last is a Hyper9 dial-string convention for routing a named service through the Link adapter. Keep this convention compatible with Wanix Run's namespace examples. The Go API uses structured targets rather than parsing concatenated strings throughout the implementation.</p>
+            <p>Proposed v1 names are lowercase ASCII labels (<code>[a-z0-9]</code> with internal hyphens, 1–63 characters). A name may not begin or end in a hyphen. IDs are opaque and should not be parsed by clients. Resolve names within an explicitly selected network; never search unrelated networks silently. For security-sensitive or persistent references, pin node and service IDs rather than depending on names that may be renamed or reassigned.</p>
+            <p>A resolved target includes the node ID, service ID, generation, service protocol and expected peer key. Backend connection descriptors are returned separately and may contain secrets. The friendly address never embeds a private key or bearer credential.</p>
+            <h2>4. Standalone usage and product interface</h2>
+            <p>The standalone CLI can be called <code>link</code>; the integrated <code>wanix link</code> command exposes the same operations. Earlier <code>wanix join</code> and <code>wanix publish</code> examples can remain convenience aliases. All syntax below is proposed.</p>
+            <pre tabindex="0" class="chroma"><code class="language-sh"><span class="line"><span class="cl"><span class="c1"># Server: registry, relay, and optional gateway in one process.</span>
+</span></span><span class="line"><span class="cl">link serve --config link.toml
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># Enroll a persistent node using the configured authority.</span>
+</span></span><span class="line"><span class="cl">link join https://link.example.com --name build1
+</span></span><span class="line"><span class="cl">link up
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># Advertise existing local services (no host VPN or new public port).</span>
+</span></span><span class="line"><span class="cl">link expose ssh tcp://127.0.0.1:22
+</span></span><span class="line"><span class="cl">link expose postgres tcp://127.0.0.1:5432
+</span></span><span class="line"><span class="cl">link expose web http://127.0.0.1:3000
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># On another enrolled node:</span>
+</span></span><span class="line"><span class="cl">link ls
+</span></span><span class="line"><span class="cl">link inspect build1
+</span></span><span class="line"><span class="cl">link dial build1!ssh
+</span></span><span class="line"><span class="cl">link forward build1!postgres 127.0.0.1:15432
+</span></span><span class="line"><span class="cl">link forward build1!web 127.0.0.1:8080
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># Use ordinary tools with the private service network.</span>
+</span></span><span class="line"><span class="cl">ssh -o <span class="s1">&#39;ProxyCommand=link dial build1!ssh&#39;</span> builder@build1
+</span></span><span class="line"><span class="cl">psql -h 127.0.0.1 -p <span class="m">15432</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># Publish only the selected HTTP service.</span>
+</span></span><span class="line"><span class="cl">link publish build1!web --name myapp
+</span></span><span class="line"><span class="cl">link publications
+</span></span><span class="line"><span class="cl">link unpublish myapp
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># Disconnect without removing enrollment or the persistent node name.</span>
+</span></span><span class="line"><span class="cl">link down
+</span></span><span class="line"><span class="cl"><span class="c1"># Remove node registration and locally held Link credentials.</span>
+</span></span><span class="line"><span class="cl">link leave
+</span></span></code></pre>
+            <p><code>join</code> establishes local membership/configuration and creates or selects a registry node. <code>up</code> starts a presence session and service listeners. The desktop app or service manager can keep the daemon running. <code>expose</code> adds a forwarding rule to the local daemon; <code>forward</code> accepts local connections and dials a named remote service. Both bind local forwarding endpoints to loopback by default; non-loopback listeners require explicit configuration. <code>dial</code> provides a raw byte stream through stdin/stdout, diagnostics only on stderr. Half-close is preserved where available.</p>
+            <p><code>leave</code> removes Link's registration and credentials only after successful deregistration; a distinct local forget operation is needed when offline. Leaving Link must not silently revoke a shared machine identity used by dotfs or other applications. Full machine revocation is an explicit Wanix ID operation.</p>
+            <p>Applications can embed the networking library instead of running a daemon:</p>
+            <pre tabindex="0" class="chroma"><code class="language-go"><span class="line"><span class="cl"><span class="nx">node</span><span class="p">,</span> <span class="nx">err</span> <span class="o">:=</span> <span class="nx">link</span><span class="p">.</span><span class="nf">Join</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span> <span class="nx">link</span><span class="p">.</span><span class="nx">Config</span><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Server</span><span class="p">:</span> <span class="s">&#34;https://link.example.com&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Name</span><span class="p">:</span>   <span class="s">&#34;worker1&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">    <span class="c1">// Credentials, transport adapter, and key store are configured here.
+</span></span></span><span class="line"><span class="cl"><span class="c1"></span><span class="p">})</span>
+</span></span><span class="line"><span class="cl"><span class="k">if</span> <span class="nx">err</span> <span class="o">!=</span> <span class="kc">nil</span> <span class="p">{</span> <span class="k">return</span> <span class="nx">err</span> <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="k">defer</span> <span class="nx">node</span><span class="p">.</span><span class="nf">Close</span><span class="p">()</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="nx">ln</span><span class="p">,</span> <span class="nx">err</span> <span class="o">:=</span> <span class="nx">node</span><span class="p">.</span><span class="nf">Listen</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span> <span class="s">&#34;rpc&#34;</span><span class="p">,</span> <span class="nx">link</span><span class="p">.</span><span class="nx">ServiceOptions</span><span class="p">{</span><span class="nx">Protocol</span><span class="p">:</span> <span class="s">&#34;tcp&#34;</span><span class="p">})</span>
+</span></span><span class="line"><span class="cl"><span class="k">if</span> <span class="nx">err</span> <span class="o">!=</span> <span class="kc">nil</span> <span class="p">{</span> <span class="k">return</span> <span class="nx">err</span> <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="k">defer</span> <span class="nx">ln</span><span class="p">.</span><span class="nf">Close</span><span class="p">()</span>
+</span></span><span class="line"><span class="cl"><span class="c1">// An ordinary net.Listener; pass it to an RPC or HTTP server.
+</span></span></span><span class="line"><span class="cl"><span class="c1"></span>
+</span></span><span class="line"><span class="cl"><span class="nx">conn</span><span class="p">,</span> <span class="nx">err</span> <span class="o">:=</span> <span class="nx">node</span><span class="p">.</span><span class="nf">Dial</span><span class="p">(</span><span class="nx">ctx</span><span class="p">,</span> <span class="s">&#34;build1!rpc&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="k">if</span> <span class="nx">err</span> <span class="o">!=</span> <span class="kc">nil</span> <span class="p">{</span> <span class="k">return</span> <span class="nx">err</span> <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="k">defer</span> <span class="nx">conn</span><span class="p">.</span><span class="nf">Close</span><span class="p">()</span>
+</span></span></code></pre>
+            <p>A service is the unit of connectivity and publication. Link does not automatically expose all host ports or provide access to arbitrary LAN destinations. Local forwarding targets are explicitly configured by an authorized operator. This is what makes Link useful for application RPC, databases, development servers, CI workers, agents and personal infrastructure independently of Wanix Grid.</p>
+            <h2>5. Identity, credentials and authorization</h2>
+            <p>Link is identity-aware, not Hankoid-dependent. Its default Grid deployment uses the Hankoid machine identity and enrollment specification. A machine authenticates as itself, not as its owner. In standalone mode a configured key allowlist and locally signed credentials can satisfy the same contracts. The transport adapter must not implement an OAuth login or human approval UI.</p>
+            <h3>Separate layers of authority</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Layer</th>
+                  <th>Credential / policy</th>
+                  <th>Enforced by</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Identity enrollment</td>
+                  <td>User/device login or machine key with approved enrollment</td>
+                  <td>ID provider</td>
+                </tr>
+                <tr>
+                  <td>Registry access</td>
+                  <td>Audience-scoped access token or static authenticated principal</td>
+                  <td>Registry</td>
+                </tr>
+                <tr>
+                  <td>Transport admission</td>
+                  <td>Authenticated transport key, endpoint-specific connection authority, relay admission</td>
+                  <td>Peer transport and relay</td>
+                </tr>
+                <tr>
+                  <td>Service connection</td>
+                  <td>Permission to open a named service on a specific node</td>
+                  <td>Receiving Link listener</td>
+                </tr>
+                <tr>
+                  <td>Resource use</td>
+                  <td>Application-specific credentials and operations, e.g. 9P attach policy</td>
+                  <td>Service itself</td>
+                </tr>
+                <tr>
+                  <td>Publication</td>
+                  <td>Explicit permission to make a particular service publicly accessible</td>
+                  <td>Registry, gateway and target node</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>A credential may serve several of these roles only if the deployment deliberately defines that audience and semantics. In particular, possession of a registry token does not grant service access, and authorization to open <code>build1!9p</code> does not grant arbitrary access to the filesystem behind it. Link handles service-level admission; the application handles resource-level authorization.</p>
+            <p>Machine authentication keys and backend transport keys should be separate by default. The machine key remains in a credential broker, and the transport key in the node's transport implementation. Processes consume restricted interfaces, not raw private keys or broad user refresh tokens. Wanix Run and Hyper9 can receive additional application credentials through the namespace or their configured credential broker.</p>
+            <h3>Default ID integration</h3>
+            <p>For Hankoid Phase 1, a registered machine has an issuer-qualified subject of the form <code>machine:&lt;uuid&gt;</code>. It uses <code>private_key_jwt</code> client authentication with the OAuth client credentials grant to request short-lived, resource-specific tokens. Link's registry can validate these tokens as a normal protected resource. It accepts user credentials on explicitly configured administrative or ephemeral-node routes. It should not require a Hankoid library, Hanko user database, or a live ID call for every connection.</p>
+            <p>Example resource identifiers (deployment-defined exact strings):</p>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">https://link.example.com/registry
+</span></span><span class="line"><span class="cl">https://link.example.com/connect
+</span></span><span class="line"><span class="cl">https://link.example.com/gateway
+</span></span></code></pre>
+            <p>A native DERP server may not accept OAuth tokens in its protocol. Relay authorization is an adapter-specific integration described in section 9, not a promise that an arbitrary relay speaks OAuth. Future Wanix ID grants and mobile approvals can enrich policy; they are not required for a basic Link release. Phase 1 alone does not supply per-service, sender-constrained, delegated human grants. Link can implement service admission with its own narrow connection tickets, issued under authenticated registry policy, until generic ID grant support is available.</p>
+            <h3>Provider-neutral interfaces</h3>
+            <pre tabindex="0" class="chroma"><code class="language-go"><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">Principal</span> <span class="kd">struct</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Issuer</span>  <span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Subject</span> <span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Kind</span>    <span class="kt">string</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">Credentials</span> <span class="kd">interface</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Token</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">audience</span> <span class="kt">string</span><span class="p">,</span> <span class="nx">scopes</span> <span class="o">...</span><span class="kt">string</span><span class="p">)</span> <span class="p">(</span><span class="kt">string</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">Verifier</span> <span class="kd">interface</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Verify</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">token</span><span class="p">,</span> <span class="nx">audience</span> <span class="kt">string</span><span class="p">)</span> <span class="p">(</span><span class="nx">Claims</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">Authorizer</span> <span class="kd">interface</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Authorize</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">subject</span> <span class="nx">Principal</span><span class="p">,</span> <span class="nx">action</span> <span class="nx">Action</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">        <span class="nx">resource</span> <span class="nx">Resource</span><span class="p">)</span> <span class="p">(</span><span class="nx">Decision</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre>
+            <p><code>Claims</code> must expose verified subject, audience, scopes, expiration and any proof binding needed by policy. <code>Decision</code> is allow or deny in v1, with an optional future approval-required result. An implementation may delegate policy to ID, use a local policy store, or combine verified ID claims with Link-specific rules. Denial, absent policy, invalid credentials or unavailable required verification fails closed. The client-facing API should expose a typed approval-required result if a future provider supports it rather than silently widening authority.</p>
+            <h2>6. Registry data model</h2>
+            <p>A single transactional store is sufficient initially (SQLite for standalone; other stores can implement the same semantics). Durable node names and ownership are separate from transient presence and connection material. Store normalized records rather than treating one unvalidated client-provided document as authoritative.</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Record</th>
+                  <th>Core fields</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Network</td>
+                  <td>ID, display name, canonical registry URL, trusted issuers, policy version</td>
+                </tr>
+                <tr>
+                  <td>Node</td>
+                  <td>ID, network, name, verified owner/principal, labels, ephemeral flag, created/updated time, revision, disabled state</td>
+                </tr>
+                <tr>
+                  <td>Session</td>
+                  <td>Node ID, session ID, generation, endpoint key bindings, lease deadline, last seen</td>
+                </tr>
+                <tr>
+                  <td>Endpoint</td>
+                  <td>Node/session, backend type, public key, route hints, capabilities, descriptor reference, version</td>
+                </tr>
+                <tr>
+                  <td>Service</td>
+                  <td>ID, node, name, protocol, backend selector, policy reference, publishable flag, active state, revision</td>
+                </tr>
+                <tr>
+                  <td>Publication</td>
+                  <td>ID, hostname, target node/service IDs, owner, policy, lease/state, revision</td>
+                </tr>
+                <tr>
+                  <td>Event</td>
+                  <td>Ordered cursor, object kind/ID, revision, event type, timestamp</td>
+                </tr>
+                <tr>
+                  <td>Policy</td>
+                  <td>Subject/role selectors, action, target selectors, effect, revision</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>Example of an authorized registry response (not a database schema):</p>
+            <pre tabindex="0" class="chroma"><code class="language-json"><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;id&#34;</span><span class="p">:</span> <span class="s2">&#34;node_01&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;name&#34;</span><span class="p">:</span> <span class="s2">&#34;build1&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;principal&#34;</span><span class="p">:</span> <span class="p">{</span><span class="nt">&#34;iss&#34;</span><span class="p">:</span> <span class="s2">&#34;https://id.example.com&#34;</span><span class="p">,</span> <span class="nt">&#34;sub&#34;</span><span class="p">:</span> <span class="s2">&#34;machine:11111111-1111-4111-8111-111111111111&#34;</span><span class="p">},</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;labels&#34;</span><span class="p">:</span> <span class="p">{</span><span class="nt">&#34;os&#34;</span><span class="p">:</span> <span class="s2">&#34;linux&#34;</span><span class="p">,</span> <span class="nt">&#34;arch&#34;</span><span class="p">:</span> <span class="s2">&#34;amd64&#34;</span><span class="p">},</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;ephemeral&#34;</span><span class="p">:</span> <span class="kc">false</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;revision&#34;</span><span class="p">:</span> <span class="mi">12</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;presence&#34;</span><span class="p">:</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nt">&#34;state&#34;</span><span class="p">:</span> <span class="s2">&#34;online&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">    <span class="nt">&#34;generation&#34;</span><span class="p">:</span> <span class="mi">7</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">    <span class="nt">&#34;lease_expires&#34;</span><span class="p">:</span> <span class="s2">&#34;2026-12-01T04:00:00Z&#34;</span>
+</span></span><span class="line"><span class="cl">  <span class="p">},</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;endpoints&#34;</span><span class="p">:</span> <span class="p">[</span>
+</span></span><span class="line"><span class="cl">    <span class="p">{</span><span class="nt">&#34;backend&#34;</span><span class="p">:</span> <span class="s2">&#34;tailcat&#34;</span><span class="p">,</span> <span class="nt">&#34;key_id&#34;</span><span class="p">:</span> <span class="s2">&#34;key_1&#34;</span><span class="p">,</span> <span class="nt">&#34;public_key&#34;</span><span class="p">:</span> <span class="s2">&#34;&lt;public-key&gt;&#34;</span><span class="p">,</span> <span class="nt">&#34;relay_region&#34;</span><span class="p">:</span> <span class="s2">&#34;home&#34;</span><span class="p">,</span> <span class="nt">&#34;modes&#34;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&#34;direct&#34;</span><span class="p">,</span> <span class="s2">&#34;relay&#34;</span><span class="p">]}</span>
+</span></span><span class="line"><span class="cl">  <span class="p">],</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;services&#34;</span><span class="p">:</span> <span class="p">[</span>
+</span></span><span class="line"><span class="cl">    <span class="p">{</span><span class="nt">&#34;id&#34;</span><span class="p">:</span> <span class="s2">&#34;svc_01&#34;</span><span class="p">,</span> <span class="nt">&#34;name&#34;</span><span class="p">:</span> <span class="s2">&#34;9p&#34;</span><span class="p">,</span> <span class="nt">&#34;protocol&#34;</span><span class="p">:</span> <span class="s2">&#34;9p&#34;</span><span class="p">,</span> <span class="nt">&#34;publishable&#34;</span><span class="p">:</span> <span class="kc">false</span><span class="p">},</span>
+</span></span><span class="line"><span class="cl">    <span class="p">{</span><span class="nt">&#34;id&#34;</span><span class="p">:</span> <span class="s2">&#34;svc_02&#34;</span><span class="p">,</span> <span class="nt">&#34;name&#34;</span><span class="p">:</span> <span class="s2">&#34;web&#34;</span><span class="p">,</span> <span class="nt">&#34;protocol&#34;</span><span class="p">:</span> <span class="s2">&#34;http&#34;</span><span class="p">,</span> <span class="nt">&#34;publishable&#34;</span><span class="p">:</span> <span class="kc">true</span><span class="p">}</span>
+</span></span><span class="line"><span class="cl">  <span class="p">]</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre>
+            <p>The public-key fields above contain public material only. A Tailcat address that contains a PSK is <strong>not</strong> public metadata. Store it as restricted connection material, encrypt it at rest where persisted, return it only to authorized clients as part of connection setup, and redact it from logs, events, diagnostics, ordinary list and resolve responses. Prefer per-peer credentials or backend allowlists where supported. See section 8.</p>
+            <p>The registry does not trust an incoming <code>owner</code>, <code>principal</code>, <code>generation</code>, or lease expiry supplied by a registering client. It derives ownership from verified identity and authorized registration policy, assigns IDs and generations, and calculates expiry from server time. Labels are advisory and not authoritative security attributes. Endpoint registrations must establish proof of possession of the transport identity through a backend-specific verifier, or use a separately bound signing identity and authenticated peer challenge. An arbitrary transport-key string signed by the machine is not by itself proof of possession of that transport key.</p>
+            <h2>7. Registry protocol</h2>
+            <h3>HTTP interface</h3>
+            <p>HTTPS JSON under <code>/v1</code>; authenticated except where explicitly noted. These paths are illustrative but intended as the first interop contract. Browser clients use explicit origin allowlists for CORS; no cross-origin credential forwarding by default.</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Method and path</th>
+                  <th>Semantics</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>GET /v1/info</code></td>
+                  <td>Network ID, supported versions, configured authority metadata and relay capabilities; safe bootstrap metadata</td>
+                </tr>
+                <tr>
+                  <td><code>POST /v1/nodes</code></td>
+                  <td>Create persistent or ephemeral node registration; derive owner from authenticated principal</td>
+                </tr>
+                <tr>
+                  <td><code>GET /v1/nodes</code></td>
+                  <td>List authorized nodes; filter, paginate, return collection cursor</td>
+                </tr>
+                <tr>
+                  <td><code>GET /v1/nodes/{id}</code></td>
+                  <td>Read authorized metadata</td>
+                </tr>
+                <tr>
+                  <td><code>PATCH /v1/nodes/{id}</code></td>
+                  <td>Update name, labels, policy where permitted; conditional revision</td>
+                </tr>
+                <tr>
+                  <td><code>DELETE /v1/nodes/{id}</code></td>
+                  <td>Remove registration, close presence, invalidate routes and connection authority</td>
+                </tr>
+                <tr>
+                  <td><code>POST /v1/nodes/{id}/sessions</code></td>
+                  <td>Create active session with transport-key proof; assign next generation</td>
+                </tr>
+                <tr>
+                  <td><code>POST /v1/nodes/{id}/sessions/{sid}/renew</code></td>
+                  <td>Renew current lease for matching generation</td>
+                </tr>
+                <tr>
+                  <td><code>DELETE /v1/nodes/{id}/sessions/{sid}</code></td>
+                  <td>Close active presence session without deleting node</td>
+                </tr>
+                <tr>
+                  <td><code>PUT /v1/nodes/{id}/endpoints/{backend}</code></td>
+                  <td>Replace current endpoint descriptor and binding for backend</td>
+                </tr>
+                <tr>
+                  <td><code>DELETE /v1/nodes/{id}/endpoints/{backend}</code></td>
+                  <td>Withdraw endpoint</td>
+                </tr>
+                <tr>
+                  <td><code>PUT /v1/nodes/{id}/services/{name}</code></td>
+                  <td>Advertise or update named service under current session</td>
+                </tr>
+                <tr>
+                  <td><code>DELETE /v1/nodes/{id}/services/{name}</code></td>
+                  <td>Withdraw service; invalidate connection admission</td>
+                </tr>
+                <tr>
+                  <td><code>GET /v1/resolve/{name}/{service}</code></td>
+                  <td>Authorized service lookup; public connection metadata only</td>
+                </tr>
+                <tr>
+                  <td><code>POST /v1/connect</code></td>
+                  <td>Authorize a connection to resolved target; issue ticket and restricted descriptor</td>
+                </tr>
+                <tr>
+                  <td><code>GET /v1/events?after={cursor}</code></td>
+                  <td>Authorized change stream with resumption</td>
+                </tr>
+                <tr>
+                  <td><code>POST /v1/publications</code></td>
+                  <td>Request public route</td>
+                </tr>
+                <tr>
+                  <td><code>GET /v1/publications</code></td>
+                  <td>List authorized routes</td>
+                </tr>
+                <tr>
+                  <td><code>GET /v1/publications/{id}</code></td>
+                  <td>Inspect route</td>
+                </tr>
+                <tr>
+                  <td><code>DELETE /v1/publications/{id}</code></td>
+                  <td>Revoke route</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>A separate proof challenge may be needed when registering a transport endpoint. The transport backend determines the challenge format and verifier; it must bind the node ID, session ID, network ID, endpoint key and a fresh expiring nonce. A transport key change requires proof for the new key and invalidates tickets bound to the old key. Never allow a client to claim a peer key already assigned to another active node without an explicit transfer or reuse policy.</p>
+            <p>For v1, one active session per node is sufficient. Replacing it increments the generation atomically and fences stale renewals, endpoint updates and service advertisements. Concurrent runtimes should register separate nodes. A session ID is not a secret that authenticates an update; require the original principal or explicit administrative authority on every mutation. Allow operators to manage nodes without their transport keys, but require proof to register new endpoints.</p>
+            <h3>Leases and revisions</h3>
+            <p>Proposed defaults: 60-second presence lease, renew every 20 seconds with jitter. Lease duration and cadence are configurable, with server-enforced limits and longer profiles for browser/background operation if needed. A lease indicates recent registration, not proof that all services are reachable. Service health remains the responsibility of the service.</p>
+            <p>Persistent nodes remain listed as offline after expiry. Services may retain their declarations but are inactive until readvertised by the new session. Ephemeral nodes can be garbage-collected after a short retention interval. Publication records are persistent or separately leased, not automatically reassigned when a node sleeps.</p>
+            <p>Mutations use conditional revisions (<code>ETag</code> / <code>If-Match</code> or an equivalent explicit expected revision) and atomic transactions. Retryable creates accept idempotency keys scoped to the caller and operation; conflicting payloads with the same key fail. Session generation is independent of object revision and guards against old processes continuing to advertise after reconnecting.</p>
+            <h3>Watch and errors</h3>
+            <p>Use SSE or a fetch-streamed SSE-compatible response initially. Each event carries an opaque monotonic cursor; snapshot listing returns a cursor from the same consistent view. Resume strictly after that cursor, or resnapshot if retention has expired (HTTP 410). Emit an invalidation/tombstone if authorization changes make a previously visible record inaccessible. If this cannot be safely filtered, terminate that watch with a resnapshot-required error. Do not include connection secrets in watch records or list responses.</p>
+            <p>Use stable error codes such as <code>unauthenticated</code>, <code>forbidden</code>, <code>not_found</code>, <code>name_conflict</code>, <code>stale_generation</code>, <code>revision_conflict</code>, <code>offline</code>, <code>no_compatible_transport</code>, <code>approval_required</code>, <code>quota_exceeded</code>, <code>cursor_expired</code>. HTTP status and a JSON error envelope carry these codes. Unauthorized discovery should not expose object existence when policy requires hiding it. Bound record size, labels, list pages, watches and event retention.</p>
+            <h3>Optional 9P projection</h3>
+            <p>The core registry is an HTTP service and Go interface. For H9 integration, a read-only synthetic view may be useful without making every registry operation a control file:</p>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">/grid/
+</span></span><span class="line"><span class="cl">    nodes/
+</span></span><span class="line"><span class="cl">        build1/
+</span></span><span class="line"><span class="cl">            id
+</span></span><span class="line"><span class="cl">            info
+</span></span><span class="line"><span class="cl">            status
+</span></span><span class="line"><span class="cl">            endpoints/       # public metadata only
+</span></span><span class="line"><span class="cl">            services/
+</span></span><span class="line"><span class="cl">                9p
+</span></span><span class="line"><span class="cl">                web
+</span></span><span class="line"><span class="cl">    publications/
+</span></span><span class="line"><span class="cl">    events
+</span></span></code></pre>
+            <p>Authorization applies to every projection, including walks and previously opened fids after revocation. The view is not the mounted node. <code>mount grid!build1!9p /n/build1</code> connects to the real service. Administrative HTTP/Go APIs are sufficient for v1; a mutable 9P registry is not required. This is consistent with keeping filesystem interfaces where they provide useful namespace composition rather than exposing everything as synthetic files.</p>
+            <h2>8. Transport and connection protocol</h2>
+            <h3>Backend model</h3>
+            <p>Link transport establishes an authenticated, encrypted stream to another node and selects the named service. Its public API must not depend on any backend's address format, peer key type, internal ports, DERP region numbers or ALPN conventions. An endpoint may advertise several backends; select an intersection using local policy and server configuration. No silent downgrade to plaintext or to a weaker authentication scheme.</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Backend</th>
+                  <th>Proposed role</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Tailcat</td>
+                  <td>First native Go prototype; uses userspace WireGuard/TCP, Tailscale's path machinery and DERP</td>
+                </tr>
+                <tr>
+                  <td>Iroh</td>
+                  <td>Alternative peer transport, using public-key endpoints and QUIC streams with relay fallback</td>
+                </tr>
+                <tr>
+                  <td>Local/direct TLS</td>
+                  <td>Reference/test adapter for loopback and controlled direct networks; no NAT traversal</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>Tailcat is attractive because Go embedding fits the rest of the system and normal forwarding needs no OS routing changes. Its upstream API and wire format are explicitly unstable. Its browser build is experimental and relay-only according to the current README. Iroh should remain a candidate, including browser support evaluation, but do not assume interoperation with Tailcat or that every Iroh build has the same capabilities. Different backends can coexist in the directory without interoperating on the wire; both peers need a common backend or an explicitly trusted gateway.</p>
+            <p><strong>Tailcat security constraint:</strong> default connection addresses contain a shared secret. They cannot be published in a general service registry. Even a securely delivered node-wide address may admit more clients than a given service permits. Prefer configured client key restrictions, protected descriptor distribution and an authenticated Link service handshake. Test whether the adapter can bind the actual incoming stream to the authenticated peer key. If it cannot, use an authenticated inner channel (e.g. TLS 1.3 with a registry-pinned Link connection key) and bind tickets to that key. Do not infer caller identity from the address supplied by the caller. Do not rely on a public key alone to protect against a relay operator in configurations where Tailcat requires a PSK to exclude it.</p>
+            <h3>Connection sequence</h3>
+            <pre><code class="language-mermaid">sequenceDiagram
+    participant A as Caller node
+    participant R as Link registry
+    participant B as Target listener
+    A-&gt;&gt;R: Resolve build1!9p
+    R--&gt;&gt;A: Node/service IDs, generation, public endpoint binding
+    A-&gt;&gt;R: POST connect (target IDs, backend, caller key)
+    R--&gt;&gt;A: Scoped ticket + protected dial descriptor
+    A-&gt;&gt;B: Authenticated encrypted transport (direct or relayed)
+    A-&gt;&gt;B: Link hello (service ID, ticket)
+    B-&gt;&gt;B: Verify peer binding, audience, scope, expiry, admission
+    B--&gt;&gt;A: Accepted
+    A-&gt;&gt;B: Raw service bytes (bidirectional) (9P, SSH, HTTP, RPC)
+</code></pre>
+            <p>An enrolled caller may also dial a cached endpoint using still-valid authority without a new registry call, if policy and backend support this. A registry resolution is advisory: the target's listener is authoritative for current service availability and admission. Resolve does not reserve capacity or grant access.</p>
+            <h3>Connection ticket</h3>
+            <p>A proposed v1 connection ticket is a short-lived signed grant issued by Link's registry/authorization service, distinct from the ID token used to request it. Deployments can later substitute a Wanix ID grant with equivalent semantics. The issuer publishes signing verification keys through authenticated metadata. The target validates the signature and all claims locally using cached keys, with bounded freshness and revocation rules.</p>
+            <p>Example claims (illustrative JWT payload, not a token):</p>
+            <pre tabindex="0" class="chroma"><code class="language-json"><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;iss&#34;</span><span class="p">:</span> <span class="s2">&#34;https://link.example.com&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;aud&#34;</span><span class="p">:</span> <span class="s2">&#34;urn:wanix:link:network_01:node_01&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;sub&#34;</span><span class="p">:</span> <span class="s2">&#34;node_02&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;network&#34;</span><span class="p">:</span> <span class="s2">&#34;network_01&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;principal&#34;</span><span class="p">:</span> <span class="p">{</span><span class="nt">&#34;iss&#34;</span><span class="p">:</span> <span class="s2">&#34;https://id.example.com&#34;</span><span class="p">,</span> <span class="nt">&#34;sub&#34;</span><span class="p">:</span> <span class="s2">&#34;machine:22222222-2222-4222-8222-222222222222&#34;</span><span class="p">},</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;service&#34;</span><span class="p">:</span> <span class="s2">&#34;svc_01&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;target_generation&#34;</span><span class="p">:</span> <span class="mi">7</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;caller_generation&#34;</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;scope&#34;</span><span class="p">:</span> <span class="s2">&#34;connect&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;cnf&#34;</span><span class="p">:</span> <span class="p">{</span><span class="nt">&#34;jkt&#34;</span><span class="p">:</span> <span class="s2">&#34;&lt;caller-connection-key-thumbprint&gt;&#34;</span><span class="p">},</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;target_key&#34;</span><span class="p">:</span> <span class="s2">&#34;&lt;target-connection-key-thumbprint&gt;&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;iat&#34;</span><span class="p">:</span> <span class="mi">1796097600</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;exp&#34;</span><span class="p">:</span> <span class="mi">1796097660</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;session_exp&#34;</span><span class="p">:</span> <span class="mi">1796097900</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;jti&#34;</span><span class="p">:</span> <span class="s2">&#34;ticket_123&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre>
+            <p>Require network, source/target identities, service ID, session generations, proof-of-possession key bindings, and time bounds. A ticket is not a user ID token or an application credential. Sign using an explicitly configured algorithm and reject wrong token type, key, audience or issuer; enforce a bounded clock skew. <code>exp</code> limits when a stream can be opened; <code>session_exp</code> sets its maximum authorized lifetime. A basic v1 profile may use 60-second admission tickets and 5-minute connection grants, with a longer configured session profile or periodic authenticated renewal for durable services. Temporary grants always enforce the authorized maximum lifetime, even on existing streams.</p>
+            <p>The simplest v1 semantics are a ticket reusable only by the bound authenticated caller until <code>exp</code>, to the single named service, for distinct new streams; never reuse it to widen scope or extend session lifetime. Apply replay/connection-rate limits and quotas. Single-use tickets can be added for sensitive services and must then use atomic consumption. Proof is the transport's actual authenticated identity or an explicitly authenticated inner channel, not an unverified header. <code>jkt</code> means the RFC 7638 thumbprint of the public JWK for that inner or directly usable key; adapter-specific bindings need a separately versioned claim format.</p>
+            <h3>Named service dispatch</h3>
+            <p>Use a single authenticated listener per transport where practical; select the service using a small common Link handshake before the application bytes. This avoids forcing the registry to allocate IP-level ports for every service. Backend-specific ports or protocol selectors are internal. Initial transport adapters may use a dedicated listener per service, provided the same logical authorization contract is enforced.</p>
+            <p>Proposed stream preface for interoperability:</p>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">client -&gt; server:  WLINK/1\n
+</span></span><span class="line"><span class="cl">client -&gt; server:  uint32 BE length + UTF-8 JSON hello
+</span></span><span class="line"><span class="cl">server -&gt; client:  uint32 BE length + UTF-8 JSON result
+</span></span><span class="line"><span class="cl">both directions:   raw application byte stream after success
+</span></span></code></pre>
+            <pre tabindex="0" class="chroma"><code class="language-json"><span class="line"><span class="cl"><span class="p">{</span><span class="nt">&#34;service&#34;</span><span class="p">:</span><span class="s2">&#34;svc_01&#34;</span><span class="p">,</span><span class="nt">&#34;ticket&#34;</span><span class="p">:</span><span class="s2">&#34;&lt;signed-connection-ticket&gt;&#34;</span><span class="p">}</span>
+</span></span></code></pre>
+            <pre tabindex="0" class="chroma"><code class="language-json"><span class="line"><span class="cl"><span class="p">{</span><span class="nt">&#34;ok&#34;</span><span class="p">:</span><span class="kc">true</span><span class="p">}</span>
+</span></span></code></pre>
+            <p>Rejection is <code>{&quot;ok&quot;:false,&quot;code&quot;:&quot;forbidden&quot;}</code> followed by close; no application bytes are accepted before success. Frame size limited to 64 KiB, handshake deadline 10 seconds by default, strict version matching, reject malformed or duplicate JSON fields, and no plaintext fallback. Peer identity must already be authenticated at this point. The transport channel itself protects the handshake and subsequent bytes. Service dispatch can be standardized without inventing packet-level encryption, stream multiplexing or NAT traversal.</p>
+            <p>A <code>net.Conn</code> should support ordinary read/write, deadlines, close, and cancellation during dialing. Half-close should be exposed where possible and advertised where unavailable. Link must not automatically replay application bytes on reconnect. A dead connection is reported to the caller. New streams may use a new path without changing service identity; migration of an existing stream depends on the transport backend.</p>
+            <h3>Go boundary</h3>
+            <pre tabindex="0" class="chroma"><code class="language-go"><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">Target</span> <span class="kd">struct</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">NetworkID</span><span class="p">,</span> <span class="nx">NodeID</span><span class="p">,</span> <span class="nx">ServiceID</span> <span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Generation</span> <span class="kt">uint64</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">Peer</span> <span class="kd">struct</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">NodeID</span> <span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">KeyID</span>  <span class="kt">string</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">Conn</span> <span class="kd">interface</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">net</span><span class="p">.</span><span class="nx">Conn</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Peer</span><span class="p">()</span> <span class="nx">Peer</span> <span class="c1">// authenticated, not supplied by remote app headers
+</span></span></span><span class="line"><span class="cl"><span class="c1"></span><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">Network</span> <span class="kd">interface</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Dial</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">target</span> <span class="kt">string</span><span class="p">)</span> <span class="p">(</span><span class="nx">net</span><span class="p">.</span><span class="nx">Conn</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Listen</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">service</span> <span class="kt">string</span><span class="p">,</span> <span class="nx">opts</span> <span class="nx">ServiceOptions</span><span class="p">)</span> <span class="p">(</span><span class="nx">net</span><span class="p">.</span><span class="nx">Listener</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Close</span><span class="p">()</span> <span class="kt">error</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">Transport</span> <span class="kd">interface</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Name</span><span class="p">()</span> <span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Dial</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">endpoint</span> <span class="nx">DialDescriptor</span><span class="p">)</span> <span class="p">(</span><span class="nx">Conn</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Listen</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">cfg</span> <span class="nx">ListenerConfig</span><span class="p">)</span> <span class="p">(</span><span class="nx">TransportListener</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Close</span><span class="p">()</span> <span class="kt">error</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre>
+            <p><code>TransportListener.Accept</code> returns an authenticated <code>Conn</code>; the Link layer handles the preface and dispatch to logical listeners. Backends unable to supply the required peer authentication must be wrapped in the inner authentication layer or rejected for this profile. <code>DialDescriptor</code> is an opaque, potentially secret adapter-specific value. <code>ListenerConfig</code> holds backend keys, relay configuration and admission policy. The backend must expose enough diagnostics to distinguish direct and relay paths without requiring the application to know how those paths work. The exact interfaces are sketches; the wire semantics and conformance suite are the compatibility target.</p>
+            <h2>9. Relay subsystem</h2>
+            <p>A relay allows two nodes to reach one another when incoming connections are impossible. Link should reuse the relay implementation associated with the chosen transport (DERP for Tailcat, an Iroh relay for Iroh), rather than creating a universal packet relay protocol. Relays provide rendezvous and fallback forwarding; public HTTP ingress is a different subsystem.</p>
+            <p>The standalone server can embed a supported relay or run a companion process. The hosted service should operate its own relays, rather than depending on Tailcat's best-effort public relay infrastructure. A private deployment may use a compatible relay already available to the operator. Relay URLs/regions are configuration and endpoint hints; they do not define node IDs.</p>
+            <p>Relay access is not identical to service access. A relay should admit only authorized transport peers for the network, enforce connection/byte limits and avoid open relay abuse. For DERP, evaluate the upstream client-verification and admission hooks and map authenticated transport keys to active node registrations; do not assume DERP supports JWTs or Link service tickets directly. If the upstream hooks are insufficient, use a compatible relay front end or a separately gated listener; prove the resulting security and interoperability before enabling a shared hosted relay. The v1 relay admission contract is a required behavior, not a commitment to a particular upstream flag.</p>
+            <h3>Privacy and path selection</h3>
+            <p>Modes: <code>auto</code> (direct preferred, relay fallback), <code>relay-only</code> (no direct-path probing or address exchange), and optional <code>direct-only</code> for controlled environments. The adapter must enforce the requested mode or reject it. Merely routing data via a relay while still exposing direct endpoint candidates does not satisfy <code>relay-only</code>. The registry should not disclose direct addresses in relay-only mode. Peers can learn IPs in direct mode; relay operators still see connection timing, traffic volume and network addresses, but must not be able to read private service payloads under the configured encryption/authentication profile.</p>
+            <p>Collect relay bandwidth, connections, admission failures and path-upgrade metrics; never log private connection descriptors or service contents. Support multiple relay regions later without changing the registry or service naming model. Initial single-relay availability is a deliberate tradeoff.</p>
+            <h2>10. Public gateway and ingress</h2>
+            <p>The gateway publishes explicitly selected HTTP services. It is an ordinary HTTP reverse proxy whose upstream dialer uses Link. It need not know how the target application runs, and it never grants access to other services on the same node. Public ingress is an optional deployment adapter, not the mechanism for private node-to-node traffic.</p>
+            <h3>Hosted Wanix</h3>
+            <pre><code class="language-mermaid">flowchart LR
+    U[Public browser] --&gt;|HTTPS myapp.wanix.link| CF[Cloudflare edge]
+    CF --&gt;|existing Cloudflare Tunnel| G[Link HTTP gateway]
+    G --&gt;|resolve publication| R[(Link registry)]
+    G --&gt;|authenticated Link dial| N[Node: web service]
+</code></pre>
+            <p>A hosted Grid at <code>wanix.io</code> can operate a shared gateway for <code>*.wanix.link</code>. Cloudflare provides public DNS/TLS and an outbound tunnel to the gateway. The gateway resolves the incoming hostname against its publication records and dials the exact target service over Link. No per-node Cloudflare Tunnel or public inbound port is necessary. A wildcard ingress rule is supported by Cloudflare's documented tunnel configuration; DNS and certificates for the chosen hostname pattern must also be configured explicitly.</p>
+            <p>Illustrative <code>cloudflared</code> configuration (external to Link):</p>
+            <pre tabindex="0" class="chroma"><code class="language-yaml"><span class="line"><span class="cl"><span class="c"># Configure wildcard DNS and edge TLS separately.</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="nt">tunnel</span><span class="p">:</span><span class="w"> </span><span class="l">&lt;tunnel-uuid&gt;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="nt">credentials-file</span><span class="p">:</span><span class="w"> </span><span class="l">/secure/cloudflared/&lt;tunnel-uuid&gt;.json</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="nt">ingress</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">hostname</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;*.wanix.link&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">service</span><span class="p">:</span><span class="w"> </span><span class="l">http://127.0.0.1:8080</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">service</span><span class="p">:</span><span class="w"> </span><span class="l">http_status:404</span><span class="w">
+</span></span></span></code></pre>
+            <p>This is an infrastructure example, not an instruction to expose the registry or relay through the public wildcard. The gateway listener is a distinct service with no administrative routes. Link need not have Cloudflare API credentials unless the operator opts into automated DNS/tunnel provisioning later.</p>
+            <h3>Self-hosted alternatives</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Front end</th>
+                  <th>Model</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Cloudflare Tunnel</td>
+                  <td>Operator-owned hostname or wildcard routed to Link's gateway</td>
+                </tr>
+                <tr>
+                  <td>Tailscale Funnel</td>
+                  <td>Public HTTPS endpoint under the tailnet's supported DNS name and port constraints, forwarded to the gateway or a single exposed service</td>
+                </tr>
+                <tr>
+                  <td>Ordinary reverse proxy</td>
+                  <td>Caddy, nginx or equivalent with public IP and DNS</td>
+                </tr>
+                <tr>
+                  <td>Direct per-node ingress</td>
+                  <td>Operator connects a Cloudflare Tunnel or Funnel directly to an application; bypasses the shared Link gateway</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>Direct per-node ingress is intentionally outside Link's control unless explicitly registered and managed by a future ingress adapter. Revoking a Link publication cannot revoke an independently created external tunnel. Tailscale Serve is useful for private tailnet access, not public publishing. Funnel is not an interchangeable custom wildcard-domain provider; respect its current hostname, TLS and port restrictions.</p>
+            <h3>Publication contract</h3>
+            <pre tabindex="0" class="chroma"><code class="language-json"><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;id&#34;</span><span class="p">:</span> <span class="s2">&#34;pub_01&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;hostname&#34;</span><span class="p">:</span> <span class="s2">&#34;myapp.wanix.link&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;target&#34;</span><span class="p">:</span> <span class="p">{</span><span class="nt">&#34;node_id&#34;</span><span class="p">:</span><span class="s2">&#34;node_01&#34;</span><span class="p">,</span><span class="nt">&#34;service_id&#34;</span><span class="p">:</span><span class="s2">&#34;svc_02&#34;</span><span class="p">},</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;mode&#34;</span><span class="p">:</span> <span class="s2">&#34;http&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;access&#34;</span><span class="p">:</span> <span class="s2">&#34;public&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;state&#34;</span><span class="p">:</span> <span class="s2">&#34;active&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;revision&#34;</span><span class="p">:</span> <span class="mi">4</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre>
+            <p>The publication target is pinned to stable node/service IDs, not mutable names. A route may follow a new active session of the same node/service after reauthorization and registration, but must not follow a reused name to another node. The node explicitly marks the service publishable and authorizes this gateway principal to reach it for publication. The registry additionally checks the requesting principal's publication permission and hostname ownership/allocation policy. For v1, publication is limited to HTTP services, including streaming and WebSocket upgrades. Public arbitrary 9P, SSH, databases and raw TCP ports are out of scope. An access-controlled HTTP application can enforce its own user authentication; public mode itself grants anonymous HTTP access.</p>
+            <p>Names under a managed wildcard are leased to publications, with persistent ownership, reserved names and quota policy. Suggested name reuse quarantine: 30 days, configurable; a high-risk hosted namespace may prefer not to reuse names at all. Deletion, administrative suspension or loss of publication authority disables the route and closes affected gateway streams. Node offline status does not release the name. Keep gateway configuration and publication state separate from DNS provisioning; DNS may still resolve after unpublish, but the gateway must reject requests.</p>
+            <p><code>link publish build1!web --name myapp</code> resolves IDs, requests a publication, obtains any necessary authorization and returns the allocated HTTPS URL. <code>--domain app.example.com</code> is a proposed self-hosted option that requires operator-verified domain configuration; it is not promised for hosted v1. <code>link unpublish myapp</code> removes the route, not the underlying private service.</p>
+            <h3>Gateway enforcement</h3>
+            <ul>
+              <li>Normalize and validate HTTP authority/Host; exact lookup in the configured managed domains. Reject unrecognized hostnames, ambiguous authority, and invalid or duplicate routing headers. No default forwarding to arbitrary targets.</li>
+              <li>Verify current publication state before establishing an upstream stream. The gateway is a normal Link client with narrowly scoped service tickets, never a universal administrator. A target may decline a gateway connection even if a route exists.</li>
+              <li>Proxy only the configured HTTP service. No arbitrary URL, path-based destination selection, CONNECT tunneling or client-supplied upstream address. Stream request and response bodies with bounded memory; preserve legitimate WebSocket upgrades and long-lived streaming responses.</li>
+              <li>Remove untrusted forwarding headers and reconstruct them from a trusted ingress chain. Preserve the canonical public host and scheme where appropriate. Never trust <code>CF-*</code> headers from arbitrary direct clients. Bind the tunnel-to-gateway listener locally or authenticate the upstream proxy.</li>
+              <li>Do not forward Link, ID or Cloudflare management credentials to applications or public clients. The gateway's service ticket authenticates the gateway to Link, not an anonymous end user to the application.</li>
+              <li>Enforce configured request, concurrency, body, header and bandwidth limits. Separate public ingress rate limits from private relay quotas. Return a clear unavailable response for offline targets and a not-found response for unpublished routes.</li>
+              <li>Terminate existing gateway connections and pooled upstreams on unpublish, target removal, or grant expiry. Use bounded route-cache lifetimes and fail closed for stale publication policy. Avoid replaying non-idempotent HTTP requests following an ambiguous upstream failure.</li>
+            </ul>
+            <p>Public TLS terminates at the ingress edge or configured reverse proxy. That infrastructure and the Link HTTP gateway can inspect public HTTP traffic. The private Link hop is separately encrypted and authenticated; this is not browser-to-node end-to-end TLS. TLS passthrough is a separate future design. User-hosted applications should live on a domain separate from the ID/control origin (<code>wanix.link</code> rather than <code>wanix.io</code>). For shared untrusted subdomains, evaluate Public Suffix List registration, cookie isolation, and hostname-reuse risks; do not assume a wildcard certificate supplies application isolation. Hosted public ingress needs abuse reporting, suspension, quotas and an operator response process before general availability.</p>
+            <h2>11. Configuration, processes and local management</h2>
+            <p>Link supports an embeddable library and an optional standalone daemon. In the integrated Grid installation, portable services can run inside H9, while the desktop wrapper provisions keys, runtime lifecycle and platform networking. No Link component requires the host to grant broad network or filesystem access to an untrusted task.</p>
+            <p>Example server configuration (proposed TOML):</p>
+            <pre tabindex="0" class="chroma"><code class="language-toml"><span class="line"><span class="cl"><span class="p">[</span><span class="nx">server</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl"><span class="nx">listen</span> <span class="p">=</span> <span class="s2">&#34;127.0.0.1:7443&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">public_url</span> <span class="p">=</span> <span class="s2">&#34;https://link.example.com&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">network</span> <span class="p">=</span> <span class="s2">&#34;personal&#34;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="p">[</span><span class="nx">store</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl"><span class="nx">path</span> <span class="p">=</span> <span class="s2">&#34;./state/link.db&#34;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="p">[</span><span class="nx">identity</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl"><span class="nx">type</span> <span class="p">=</span> <span class="s2">&#34;oidc&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">issuer</span> <span class="p">=</span> <span class="s2">&#34;https://id.example.com&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">registry_audience</span> <span class="p">=</span> <span class="s2">&#34;https://link.example.com/registry&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">connect_audience</span> <span class="p">=</span> <span class="s2">&#34;https://link.example.com/connect&#34;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="p">[</span><span class="nx">transport</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl"><span class="nx">preferred</span> <span class="p">=</span> <span class="p">[</span><span class="s2">&#34;tailcat&#34;</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl"><span class="nx">mode</span> <span class="p">=</span> <span class="s2">&#34;auto&#34;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="p">[</span><span class="nx">relay</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl"><span class="nx">type</span> <span class="p">=</span> <span class="s2">&#34;derp&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">region</span> <span class="p">=</span> <span class="s2">&#34;home&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">url</span> <span class="p">=</span> <span class="s2">&#34;https://relay.example.com&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="c"># Credentials and admission adapter supplied separately.</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="p">[</span><span class="nx">gateway</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl"><span class="nx">enabled</span> <span class="p">=</span> <span class="kc">true</span>
+</span></span><span class="line"><span class="cl"><span class="nx">listen</span> <span class="p">=</span> <span class="s2">&#34;127.0.0.1:8080&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">domains</span> <span class="p">=</span> <span class="p">[</span><span class="s2">&#34;*.apps.example.com&#34;</span><span class="p">]</span>
+</span></span></code></pre>
+            <p>In this example an external TLS front end supplies HTTPS for the registry, and the relay has its own reachable HTTPS endpoint. A public gateway is not required to expose the private relay. The concrete relay listener and transport adapter config will be defined after the transport feasibility tests. A fully local reference deployment may instead listen on loopback and use a test CA and direct authenticated transport.</p>
+            <p>Example node configuration:</p>
+            <pre tabindex="0" class="chroma"><code class="language-toml"><span class="line"><span class="cl"><span class="p">[</span><span class="nx">node</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl"><span class="nx">server</span> <span class="p">=</span> <span class="s2">&#34;https://link.example.com&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">name</span> <span class="p">=</span> <span class="s2">&#34;build1&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">identity</span> <span class="p">=</span> <span class="s2">&#34;build1-machine&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">key_store</span> <span class="p">=</span> <span class="s2">&#34;os-keychain&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">transport</span> <span class="p">=</span> <span class="s2">&#34;tailcat&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">mode</span> <span class="p">=</span> <span class="s2">&#34;auto&#34;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="p">[</span><span class="nx">services</span><span class="p">.</span><span class="nx">ssh</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl"><span class="nx">protocol</span> <span class="p">=</span> <span class="s2">&#34;tcp&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">target</span> <span class="p">=</span> <span class="s2">&#34;tcp://127.0.0.1:22&#34;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="p">[</span><span class="nx">services</span><span class="p">.</span><span class="nx">web</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl"><span class="nx">protocol</span> <span class="p">=</span> <span class="s2">&#34;http&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">target</span> <span class="p">=</span> <span class="s2">&#34;http://127.0.0.1:3000&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nx">publishable</span> <span class="p">=</span> <span class="kc">true</span>
+</span></span></code></pre>
+            <p>Config stores credential references rather than private key bytes or reusable bearer tokens. Persistent nodes generate/load keys before registering. Browser nodes should use a narrowly scoped identity, browser-held keys as supported and an in-memory presence session by default. They need not store a machine private key in localStorage. Platform key management and persistence are separate adapter responsibilities.</p>
+            <p>The daemon provides a local authenticated management socket for CLI and desktop operations: inspect status and path mode, add/remove service forwarding, join/leave, connect/disconnect, publish/unpublish, list nodes, and subscribe to changes. An OS user-only socket or equivalent authenticated IPC is preferred. Management operations are authorized locally and remotely; the daemon is not a credential oracle for arbitrary local users. Exposing the local daemon's dial API inside a task namespace must enforce that task's service grants rather than inheriting the daemon's full node authority.</p>
+            <h2>12. Hyper9, Run and Grid integration</h2>
+            <p>Hyper9 does not need to know about OIDC, DERP or public DNS. Provide an adapter that translates its <code>grid!node!service</code> dial convention into Link's logical dial API. A caller needs a reachable, authorized Link context. Expose only restricted dialing/listening operations to tasks that have the corresponding authority.</p>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">/n/build1          mounted 9P node service
+</span></span><span class="line"><span class="cl">/n/build1/exec     remote Wanix Run executors
+</span></span><span class="line"><span class="cl">/n/build1/ns       Hyper9 namespace provider
+</span></span><span class="line"><span class="cl">/n/build1/srv      posted services
+</span></span><span class="line"><span class="cl">/grid/nodes        optional read-only registry view
+</span></span></code></pre>
+            <pre tabindex="0" class="chroma"><code class="language-sh"><span class="line"><span class="cl"><span class="c1"># From a Hyper9 / Wanix environment (illustrative syntax):</span>
+</span></span><span class="line"><span class="cl">mount grid!build1!9p /n/build1
+</span></span><span class="line"><span class="cl">ls /n/build1/exec
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># Submit a task to an executor reachable through the namespace.</span>
+</span></span><span class="line"><span class="cl">wanix run -x /n/build1/exec/h9 make all
+</span></span></code></pre>
+            <p>The <code>/n</code> mount is not a trusted copy of the registry; it is the actual authorized 9P service. Run's executor protocol stays unchanged, and the target Hyper9 namespace can refer to services in either direction:</p>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">ns grid!laptop!ns 8f92a7c1
+</span></span></code></pre>
+            <p>When a server executor needs the laptop's namespace, it can dial that service through the same network while the laptop separately connects to the executor. Neither side needs an inbound public HTTP URL. A namespace export ID is not a bearer capability. Hyper9 enforces attachment policy in addition to Link service admission. dotfs similarly uses Link's stream or another authorized transport and retains its own read/write grants and content semantics.</p>
+            <p>The Grid server can combine Link, ID and dotfs, but these services retain distinct audiences and authority. The mobile administration app consumes Link's node and publication APIs and ID's approval APIs. It may administer nodes without becoming a node or possessing their transport private keys. When future ID approval grants are supported, a publish/connect action can return <code>approval_required</code> with a reference to the corresponding authorization request; retry only with a valid grant and still-current target. Link does not implement mobile push approval itself.</p>
+            <h3>Integration example: browser plus remote compute</h3>
+            <pre><code class="language-mermaid">sequenceDiagram
+    participant P as Browser node
+    participant L as Link
+    participant R as Run executor on server
+    participant N as Browser namespace provider
+    P-&gt;&gt;L: Resolve and authorize server executor service
+    P-&gt;&gt;R: 9P task/executor start (namespace reference)
+    R-&gt;&gt;L: Resolve and authorize browser ns service
+    R-&gt;&gt;N: Authenticated 9P attach to export
+    R-&gt;&gt;N: Read files / stdio / resources
+    R--&gt;&gt;P: Process status and wait record
+</code></pre>
+            <p>In practice Run and Hyper9 decide task ownership, namespace realization, dotfs prefetching and restart. Link only supplies authenticated connectivity. Losing the browser or its export is handled by those protocols, not by a transparent network replay mechanism.</p>
+            <h2>13. Reliability, revocation and operational security</h2>
+            <h3>Revocation and failure semantics</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Event</th>
+                  <th>Required behavior</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Node sleep or lease expiry</td>
+                  <td>Mark offline; no fresh resolves/admission against stale session; preserve persistent ID/name</td>
+                </tr>
+                <tr>
+                  <td>Node reconnect / generation change</td>
+                  <td>Publish new endpoint bindings; reject old generation's mutations and tickets; do not transfer old connections blindly</td>
+                </tr>
+                <tr>
+                  <td>Service withdrawal</td>
+                  <td>Reject new connections and close affected active streams; unrelated services unaffected</td>
+                </tr>
+                <tr>
+                  <td>Node removed or machine revoked</td>
+                  <td>Invalidate registrations, endpoint authorization, relay admission and publications as applicable; close affected streams on observing event</td>
+                </tr>
+                <tr>
+                  <td>Authorization expiry</td>
+                  <td>Reject new connections; terminate affected active sessions at maximum authorized expiry</td>
+                </tr>
+                <tr>
+                  <td>Direct path lost</td>
+                  <td>Backend may recover via relay if supported; otherwise report connection failure; no automatic application replay</td>
+                </tr>
+                <tr>
+                  <td>Relay unavailable</td>
+                  <td>Existing direct connections can continue under current authority; relay-dependent connections may fail</td>
+                </tr>
+                <tr>
+                  <td>Registry unavailable</td>
+                  <td>No fresh authoritative registration, tickets or publication changes; cached valid authority may permit bounded use</td>
+                </tr>
+                <tr>
+                  <td>ID unavailable</td>
+                  <td>Local verification can continue with valid cached keys/claims and configured freshness; no new ID-issued authority</td>
+                </tr>
+                <tr>
+                  <td>Gateway/front end unavailable</td>
+                  <td>Public HTTP ingress unavailable; private Link may remain usable</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>Presence and authorization are deliberately distinct. Losing a registration renewal is evidence of uncertain reachability, not proof a remote process stopped. For private direct sessions already established, the receiving service can honor the previously authorized session until its bounded deadline unless it learns of withdrawal or revocation. New sessions based on cached metadata require a valid ticket, a matching target generation, and the locally configured policy freshness budget. The target may require live presence for sensitive services. Hosted public routes should fail closed if their route-policy freshness bound is exceeded.</p>
+            <p>The initial implementation should combine local signature verification with a registry event stream and, when configured, the ID provider's machine revocation feed. A feed subscriber tracks its cursor, reconnects and resnapshots on a gap. Relevant revocations advance policy state, invalidate pending/cached tickets, and close matching active sessions. If the feed is stale beyond a configured limit, stop admitting sensitive new sessions and expire existing ones at the policy deadline. Do not advertise instantaneous offline revocation: a disconnected node cannot know a new decision. Use short-lived authority or require online validation when a stronger guarantee is necessary. Ticket verification keys have their own rotation and retirement schedule.</p>
+            <p>Private streams are encrypted and authenticated; registry and relay operators can still see metadata (which peers communicate, timing, volume and their network addresses). The registry is a trust root for identity-to-key mapping and connection ticket issuance. A compromise of that authority can misdirect new connections or authorize unauthorized parties; pinned peer identities, strict role separation and protected signing keys limit the consequences. A malicious node with access to a service can misuse any authority that service grants; transport encryption is not application sandboxing.</p>
+            <h3>Operational defaults</h3>
+            <ul>
+              <li>Default deny for unregistered peers, service admission and publication. Permit an explicit same-owner policy or named allowlist for simple standalone networks; membership alone is not a blanket grant.</li>
+              <li>Verify issuer and audience on OAuth tokens; separate ID machine authentication keys, transport keys and registry ticket-signing keys. Store secrets in OS credential stores or restricted files; protect backups and rotation.</li>
+              <li>Enforce transport admission before accepting expensive work, limit handshake sizes, connection counts and relay throughput, and reject unbounded forwarding loops. Limit service forwarding to operator-configured destinations; no arbitrary dial-proxy/SSRF primitive.</li>
+              <li>Log security-relevant metadata (registration, key updates, connection decision, publication, revocation, quota failure) with actor, target, outcome and request ID. Never log tokens, PSKs, raw connection descriptors or private traffic. Restrict logs and retention as they reveal sensitive topology.</li>
+              <li>Monitor leases, direct/relay ratio, dial latency, failures, relay bandwidth and gateway request health. These are network diagnostics, not Run's node resource utilization or scheduling information.</li>
+            </ul>
+            <p>Back up the registry database, policy, signing keys and configuration. Restoring a snapshot must invalidate stale sessions and avoid resurrecting removed grants unnoticed (rotate session epochs/keys and revalidate against the identity authority). v1 makes no HA guarantee. Multiple relays and gateways can later share the registry and route state; replicating the registry and its signing/lease authority is a separate problem requiring consistent generation and revocation semantics. Established direct paths should not be routed through a leader merely to achieve HA.</p>
+            <h2>14. Go registry and gateway interfaces</h2>
+            <p>The HTTP wire protocol is the remote management contract; Go interfaces are convenient for embedding and tests. Keep registry, transport and gateway packages independently testable.</p>
+            <pre tabindex="0" class="chroma"><code class="language-go"><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">Directory</span> <span class="kd">interface</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Resolve</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">name</span><span class="p">,</span> <span class="nx">service</span> <span class="kt">string</span><span class="p">)</span> <span class="p">(</span><span class="nx">ResolvedService</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">List</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">filter</span> <span class="nx">Filter</span><span class="p">)</span> <span class="p">(</span><span class="nx">Snapshot</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Watch</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">cursor</span> <span class="kt">string</span><span class="p">)</span> <span class="p">(</span><span class="nx">EventStream</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">Registration</span> <span class="kd">interface</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Register</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">spec</span> <span class="nx">NodeSpec</span><span class="p">)</span> <span class="p">(</span><span class="nx">Node</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">OpenSession</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">nodeID</span> <span class="kt">string</span><span class="p">,</span> <span class="nx">spec</span> <span class="nx">SessionSpec</span><span class="p">)</span> <span class="p">(</span><span class="nx">Session</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Renew</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">session</span> <span class="nx">SessionRef</span><span class="p">)</span> <span class="p">(</span><span class="nx">Lease</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Advertise</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">session</span> <span class="nx">SessionRef</span><span class="p">,</span> <span class="nx">svc</span> <span class="nx">ServiceSpec</span><span class="p">)</span> <span class="p">(</span><span class="nx">Service</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Withdraw</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">session</span> <span class="nx">SessionRef</span><span class="p">,</span> <span class="nx">name</span> <span class="kt">string</span><span class="p">)</span> <span class="kt">error</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">CloseSession</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">session</span> <span class="nx">SessionRef</span><span class="p">)</span> <span class="kt">error</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">Connector</span> <span class="kd">interface</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">AuthorizeConnect</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">req</span> <span class="nx">ConnectRequest</span><span class="p">)</span> <span class="p">(</span><span class="nx">ConnectGrant</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">Publications</span> <span class="kd">interface</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Publish</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">req</span> <span class="nx">PublishRequest</span><span class="p">)</span> <span class="p">(</span><span class="nx">Publication</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">ResolveHost</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">hostname</span> <span class="kt">string</span><span class="p">)</span> <span class="p">(</span><span class="nx">Publication</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Unpublish</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">id</span> <span class="kt">string</span><span class="p">)</span> <span class="kt">error</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre>
+            <p>These client-facing interfaces carry authentication in the configured client's context/credentials. Server-side implementations receive a verified principal from middleware, not an arbitrary subject string. <code>ConnectRequest</code> uses stable target IDs, expected generation, backend and an authenticated caller session. <code>ConnectGrant</code> includes the signed ticket, protected descriptor, and target key binding. Do not return secrets from the generic <code>Directory</code>. <code>EventStream</code> must support explicit close and report invalid cursor/policy transitions.</p>
+            <p>For an HTTP gateway, the upstream dialer is simply a Link network client. In a Go implementation, a per-publication reverse-proxy transport can use a custom <code>DialContext</code> that dials the pinned node/service ID. Pooling keys must include the publication and authorization identity; never reuse a connection for a different target or across revoked grants. Invalidate upstream pools and active streams on publication events. The proxy and the route store can be tested with an in-memory network before a real NAT-traversal adapter exists.</p>
+            <h2>15. Implementation tracks and dependencies</h2>
+            <pre><code class="language-mermaid">flowchart TD
+    S[Core types + contracts + conformance] --&gt; R[Registry + memory/SQLite stores]
+    S --&gt; T[Transport reference adapter]
+    S --&gt; A[Identity / admission / tickets]
+    S --&gt; C[CLI + embedded client]
+    T --&gt; TC[Tailcat + relay integration]
+    A --&gt; TC
+    R --&gt; N[Integrated node client]
+    T --&gt; N
+    A --&gt; N
+    R --&gt; G[Publications + HTTP gateway]
+    T --&gt; G
+    A --&gt; G
+    N --&gt; H[Hyper9 / Wanix Run integration]
+    TC --&gt; H
+    G --&gt; E[Cloudflare / hosted ingress]
+    N --&gt; W[Browser node adapter]
+</code></pre>
+            <table>
+              <thead>
+                <tr>
+                  <th>Workstream</th>
+                  <th>Buildable deliverable</th>
+                  <th>Test dependencies</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>link/spec</code></td>
+                  <td>Versioned records, naming, lifecycle, API and wire tests</td>
+                  <td>Fixtures only</td>
+                </tr>
+                <tr>
+                  <td><code>link/registry</code></td>
+                  <td>HTTP API, transactional memory/SQLite stores, leases, events, publication storage</td>
+                  <td>Fake verifier, clock and transport proof checker</td>
+                </tr>
+                <tr>
+                  <td><code>link/auth</code></td>
+                  <td>Provider-neutral verification, policy, key binding and scoped tickets</td>
+                  <td>Fake registry, static keys; optional Hankoid integration</td>
+                </tr>
+                <tr>
+                  <td><code>link/transport</code></td>
+                  <td>Authenticated stream abstractions, common preface, service dispatcher</td>
+                  <td>Direct/loopback TLS adapter and conformance harness</td>
+                </tr>
+                <tr>
+                  <td><code>link/transport/tailcat</code></td>
+                  <td>Persistent peer keys, safe descriptor exchange, client identity, direct/relay paths</td>
+                  <td>Pinned upstream, self-hosted relay, fake directory</td>
+                </tr>
+                <tr>
+                  <td><code>link/relay</code></td>
+                  <td>Deployment and admission hooks, rate limits, privacy mode</td>
+                  <td>Test peers and registry membership fixtures</td>
+                </tr>
+                <tr>
+                  <td><code>link/gateway</code></td>
+                  <td>Publication manager and HTTP proxy</td>
+                  <td>Fake Link dialer and route store; Cloudflare optional</td>
+                </tr>
+                <tr>
+                  <td><code>link/client</code> + CLI</td>
+                  <td>Join/up/down, expose/list/dial/forward/publish</td>
+                  <td>Mock registry and transport, then integrated server</td>
+                </tr>
+                <tr>
+                  <td><code>link/h9</code></td>
+                  <td><code>grid!</code> dialing and optional read-only 9P projection</td>
+                  <td>Reference Link network; no real ID required</td>
+                </tr>
+                <tr>
+                  <td><code>link/web</code></td>
+                  <td>Browser identity/session and transport adapter</td>
+                  <td>Same conformance tests where supported</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>Identity work need not block transport or registry work: use static keys, a fake issuer and signed test tickets. Gateway work can start on ordinary <code>net.Conn</code> streams with a fake directory. The shared interfaces and negative tests, not a large common framework, enable parallel development.</p>
+            <h3>Milestones</h3>
+            <ol>
+              <li><strong>Contract and local demo:</strong> freeze names, record shapes, peer binding, preface and error semantics enough for independent work. Run registry plus direct authenticated transport, static credentials, and two local nodes exchanging a service stream. No H9 or ID dependency.</li>
+              <li><strong>Private network:</strong> prove Tailcat adapter with persistent multi-peer identity, self-hosted relay, protected PSK distribution, service authorization and revocation. Test two NATed hosts and blocked UDP. Integrate Hankoid Phase 1 via OAuth, without changing transport API.</li>
+              <li><strong>Standalone product:</strong> daemon and CLI, TCP forwarding, service discovery/watch, lifecycle and operations. Package one binary where upstream relay integration permits; companion relay acceptable initially.</li>
+              <li><strong>Publication:</strong> shared HTTP gateway with explicit route permissions; front it with Cloudflare Tunnel or a local reverse proxy. Exercise WebSockets, stream expiry, hostile hosts and route removal.</li>
+              <li><strong>Grid integration:</strong> H9 dialing, namespace export attachments in both directions, Run remote executors, desktop/mobile management; browser relay-only profile after validation.</li>
+            </ol>
+            <p>The milestones are integration checkpoints rather than strictly sequential phases. The Tailcat feasibility spike is an early critical-path experiment. If it cannot meet multi-peer, privacy or authentication requirements without substantial upstream work, evaluate Iroh or another suitable authenticated transport rather than freezing a flawed adapter into the public contract.</p>
+            <h2>16. Conformance and acceptance tests</h2>
+            <p>Create backend-independent tests for the canonical service connection and registry contracts; run backend-specific NAT, key handling and platform tests in addition. A fake clock and local transport keep most tests deterministic.</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Area</th>
+                  <th>Minimum acceptance cases</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Enrollment and registry</td>
+                  <td>Correct verified owner; unauthorized registration rejected; stable IDs after reconnect; aliases unique; collisions and reuse safe</td>
+                </tr>
+                <tr>
+                  <td>Key binding</td>
+                  <td>Substituted keys, replayed registration proofs, unknown issuer, wrong audience and unverified peer identity rejected</td>
+                </tr>
+                <tr>
+                  <td>Presence</td>
+                  <td>Lease expiration marks offline; persistent names survive; ephemeral GC; old generation cannot renew or advertise</td>
+                </tr>
+                <tr>
+                  <td>Discovery</td>
+                  <td>Policy-filtered list/resolve/watch; pagination + cursor consistency; stale cursor resnapshot; no PSKs/tickets in generic metadata</td>
+                </tr>
+                <tr>
+                  <td>Connection authorization</td>
+                  <td>Valid ticket reaches exact service; wrong service, peer, network, target key, generation, signature or time rejected before app data</td>
+                </tr>
+                <tr>
+                  <td>Transport</td>
+                  <td>Bidirectional streams, deadlines, cancellation, half-close where advertised; multiple peers and concurrent listeners; no host routing modifications</td>
+                </tr>
+                <tr>
+                  <td>NAT and relay</td>
+                  <td>Direct path on supported network; fallback with UDP blocked; unauthorized relay client rejected; relay quota; actual relay-only mode without direct candidate disclosure</td>
+                </tr>
+                <tr>
+                  <td>Revocation</td>
+                  <td>Removed node or service loses admission; active affected streams close on policy observation; expiry enforced; unrelated streams remain</td>
+                </tr>
+                <tr>
+                  <td>Public ingress</td>
+                  <td>Authorized wildcard route, path/query/header handling, streaming and WebSocket upgrade; unknown/malformed host rejected; no arbitrary upstream routing</td>
+                </tr>
+                <tr>
+                  <td>Publication lifecycle</td>
+                  <td>Unpublish closes streams; offline node does not release name; reused alias never hijacks old route; revoked gateway permission enforced</td>
+                </tr>
+                <tr>
+                  <td>Outage</td>
+                  <td>No new authority while registry/ID unavailable beyond configured freshness; existing valid direct sessions obey deadline; no duplicate replay on reconnection</td>
+                </tr>
+                <tr>
+                  <td>Standalone</td>
+                  <td>No ID, H9, Run or dotfs needed for static-identity service network; embedded SDK and CLI interoperate</td>
+                </tr>
+                <tr>
+                  <td>Grid</td>
+                  <td>Remote 9P mount and reciprocal namespace attach; service reachability does not imply filesystem/executor authority</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>An initial release should include an integration demo of two NAT-separated machines: one exposes a localhost HTTP service and a private TCP service, the other discovers and connects to them, the gateway publishes only the HTTP service, and an administrator revokes it without disturbing the private service. Demonstrate that the same applications work over the reference adapter and the chosen production transport. Record direct/relay performance, connection setup time, memory footprint and relay bandwidth, without promising targets before measurement.</p>
+            <h2>17. Decisions and open questions</h2>
+            <h3>Architectural decisions from the discussion</h3>
+            <ul>
+              <li>Wanix Link is the umbrella for registry, transport, relay and public gateway; it is independently useful outside Grid.</li>
+              <li>A service network, not a host-wide VPN. Node names and services are the user-facing addressing model.</li>
+              <li>One initial server/trust domain, with direct node-to-node connections when practical. No mandatory full mesh.</li>
+              <li>Hankoid / Wanix ID provides identity and authorization via generic contracts. Reachability, membership and resource authority are separate.</li>
+              <li>Reuse Tailcat/Iroh-like transport rather than inventing cryptography and NAT traversal. Cloudflare Tunnel or other existing ingress can front the public gateway.</li>
+              <li><code>wanix.io</code> is hosted Grid infrastructure; <code>wanix.link</code> is a candidate hosted publication domain, not a hard-coded dependency of self-hosted networks.</li>
+              <li>H9 and Run use named connections without inheriting the Link implementation or a specific transport. Registry metadata does not duplicate executor or task state.</li>
+            </ul>
+            <h3>Proposed v1 choices, subject to review</h3>
+            <ul>
+              <li>Go-first implementation, Tailcat feasibility spike and a direct TLS reference backend; optional Iroh adapter later.</li>
+              <li>HTTP/JSON registry and SSE change feed; optional read-only 9P projection, no required mutable synthetic registry.</li>
+              <li>Stable node/service IDs, one active fenced session per node, persistent aliases, leases and conditional writes.</li>
+              <li>Separate connection authorization from discovery, with peer-bound service tickets and a small transport-independent stream preface. Explicit Link policy implementation until ID's general grant support is available.</li>
+              <li>Shared HTTP gateway and wildcard ingress, not custom public reverse tunnels. No direct per-node public URL needed for private services.</li>
+            </ul>
+            <h3>Remaining work before freezing the protocol</h3>
+            <ol>
+              <li>Validate Tailcat library's long-lived multi-peer listener, symmetric dialing, transport key proof, client identity reporting, PSK rotation/allowlists, relay admission, relay-only privacy and browser behavior. Determine which guarantees require a TLS inner channel. Pin upstream revision and measure resource costs. Evaluate Iroh if any are blockers.</li>
+              <li>Decide how transport proof challenges, caller session binding and ticket/key thumbprints work across adapters. Review cryptographic handshake and JWT profile against threat model; define test vectors and algorithm selection.</li>
+              <li>Set policy defaults: same-owner discovery, cross-user sharing, service admission, ephemeral browser enrollment and delegation. Decide how machine identity revocation and future Wanix ID grants map to Link's policy/events.</li>
+              <li>Finalize presence and session expiry profiles, clock-skew/freshness budget, connection renewal, event visibility and reconnect semantics. Measure browser throttling and idle connections.</li>
+              <li>Freeze the actual endpoint schema, API error envelope, stream frames and Go client types. Keep transport secrets opaque and separately authorized. Decide if any 9P registry projection is useful enough to build.</li>
+              <li>Validate hosted ingress constraints and costs, wildcard DNS/TLS, custom domain policy, name reuse, abuse handling and Public Suffix List options. Choose whether hosted publication is launched on <code>wanix.link</code>.</li>
+              <li>Design HA, regional relay selection, multiple-network UI and optional cross-network sharing only after the single-server design works. No implied federation in v1.</li>
+            </ol>
+            <h2>References</h2>
+            <p>Project design context:</p>
+            <ul>
+              <li><code>Linking self-hosted Wanix servers to wanix.io.md</code> (Nov 28, 2026): original linking, delegated authority and public ingress sketch. This document replaces the custom public tunnel with a gateway over Link plus optional existing ingress infrastructure.</li>
+              <li><code>wanix-proc-placement.md</code> (Nov 29, 2026): peer-addressable nodes, 9P services and distributed execution. Link is only the connectivity layer.</li>
+              <li><code>wanix-grid-design.md</code>: system synthesis and desktop/mobile product roles.</li>
+              <li><code>hankoid-machine-identity.md</code>: proposed Phase 1 machine principal/enrollment, client credentials and revocation contracts.</li>
+              <li><code>wanix-run.md</code>: proposed executor/namespace protocol, <code>grid!node!service</code> examples and resource placement boundaries.</li>
+            </ul>
+            <p>External implementation references (checked while drafting, not implementation commitments):</p>
+            <ul>
+              <li>
+                <a href="https://github.com/tailscale/tailcat">Tailcat README, including key management, addressing and stability</a>
+                : userspace Go connectivity, address secrets, client allowlists, DERP and experimental browser support. Upstream API/wire stability is not promised.
+              </li>
+              <li>
+                <a href="https://github.com/tailscale/tailscale/tree/main/derp">Tailscale DERP implementation</a>
+                : evaluate relay admission integration against the pinned version.
+              </li>
+              <li>
+                <a href="https://docs.rs/iroh/latest/iroh/">Iroh documentation</a>
+                and 
+                <a href="https://www.iroh.computer/roadmap">Iroh roadmap</a>
+                : alternative public-key endpoint and QUIC transport; validate platform capabilities.
+              </li>
+              <li>
+                <a href="https://developers.cloudflare.com/tunnel/features/locally-managed-tunnels/configuration-file/">Cloudflare Tunnel configuration file</a>
+                and 
+                <a href="https://developers.cloudflare.com/tunnel/concepts/">Tunnel fundamentals</a>
+                : outbound connectors and wildcard ingress.
+              </li>
+              <li>
+                <a href="https://tailscale.com/docs/features/tailscale-funnel">Tailscale Funnel</a>
+                : optional public ingress with provider constraints.
+              </li>
+              <li>
+                OAuth client credentials and token audience: 
+                <a href="https://www.rfc-editor.org/rfc/rfc6749">RFC 6749</a>
+                , 
+                <a href="https://www.rfc-editor.org/rfc/rfc7523">RFC 7523</a>
+                , 
+                <a href="https://www.rfc-editor.org/rfc/rfc8707">RFC 8707</a>
+                . JWK thumbprints: 
+                <a href="https://www.rfc-editor.org/rfc/rfc7638">RFC 7638</a>
+                . Access-token JWT profile: 
+                <a href="https://www.rfc-editor.org/rfc/rfc9068">RFC 9068</a>
+                . Link connection tickets are a separate proposed token profile, not standard OAuth access tokens.
+              </li>
+            </ul>
+          </div>
+          <div class="doc-foot meta"><span>linked from: <a href="/docs/wanix/grid">doc 2026-11-30</a></span></div>
+        </article>
+      </main>
+      <footer class="foot">
+        <span>
+          [ 
+          <a href="/docs/wanix/link.txt" title="this page as plain text">txt</a>
+          · <a href="/feeds" title="feeds">rss</a> · 
+          <a href="https://github.com/progrium/progrium.xyz/blob/main/docs/wanix/link.md" title="this page&#39;s source on GitHub">edit</a>
+          ]
+        </span>
+        <span class="elsewhere">
+          <a href="/newsletter"><strong>newsletter</strong></a><a href="https://github.com/progrium">github</a><a href="https://mas.to/@progrium">mastodon</a>
+          <a href="https://bsky.app/profile/progrium.bsky.social">bsky</a>
+          <a href="https://x.com/progrium">x</a>
+        </span>
+        <span class="tended">
+          <span class="keys">
+            <button type="button" class="key small" id="modekey" aria-label="switch between light and dark">◐ <span class="mk-l">dark</span></button>
+            <button type="button" class="key small" id="bootkey" title="boot 9/ux: browse this site as files (reload to exit)">🖥️ boot 9/ux</button>
+          </span>
+          <span>
+            last tended 2026-12-01 ·
+            <span class="built">
+              built with 
+              <a href="https://progrium.github.io/taragen/">taragen</a>
+            </span>
+          </span>
+        </span>
+      </footer>
+    </div>
+  </body>
+</html>

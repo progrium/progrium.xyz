@@ -419,3 +419,9 @@ iframe.vid { border: 0; cursor: auto; }
   .elsewhere { gap: 4px 1.4em; }
   .tended { margin-top: 6px; row-gap: 14px; }
 }
+
+/* mermaid diagrams (rendered by site.js) */
+.mermaid-diagram { overflow-x: auto; text-align: center; cursor: zoom-in; }
+.mermaid-diagram svg { max-width: 100%; height: auto; }
+.mermaid-diagram.zoom { cursor: zoom-out; text-align: left; }
+.mermaid-diagram.zoom svg { max-width: none; }

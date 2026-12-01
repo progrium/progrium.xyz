@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Wanix Grid · progrium</title>
+    <meta name="description" content="Architecture overview of Wanix Grid, a distributed overlay operating system organized around composable namespaces."/>
+    <script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+    <link rel="preload" href="/_assets/fonts/Recursive.woff2" as="font" type="font/woff2" crossorigin="anonymous"/>
+    <link rel="stylesheet" href="/_assets/style.css"/>
+    <script src="/_assets/site.js" defer></script>
+    <link rel="icon" href="/_assets/glider.svg"/>
+    <link rel="alternate" type="application/rss+xml" title="progrium.xyz: everything" href="/feed.xml"/>
+    <link rel="alternate" type="application/rss+xml" title="progrium.xyz: articles" href="/articles/feed.xml"/>
+    <link rel="alternate" type="application/rss+xml" title="progrium.xyz: logs" href="/logs/feed.xml"/>
+    <link rel="alternate" type="text/plain" href="/docs/wanix/grid.txt"/>
+    <link rel="canonical" href="https://progrium.xyz/docs/wanix/grid"/>
+    <meta property="og:site_name" content="progrium.xyz"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:title" content="Wanix Grid"/>
+    <meta property="og:description" content="Architecture overview of Wanix Grid, a distributed overlay operating system organized around composable namespaces."/>
+    <meta property="og:url" content="https://progrium.xyz/docs/wanix/grid"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:creator" content="@progrium"/>
+    <meta property="og:image" content="https://progrium.xyz/docs/wanix/grid.card.png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="article:published_time" content="2026-11-30T00:00:00Z"/>
+    <script>
+      window.op=window.op||function(){var n=[];return new Proxy(function(){arguments.length&&n.push([].slice.call(arguments))},{get:function(t,r){return"q"===r?n:function(){n.push([r].concat([].slice.call(arguments)))}} ,has:function(t,r){return"q"===r}}) }();
+      window.op('init', {
+      clientId: '3d352d3c-32fd-4fc2-b5a7-a79320e8cd9b',
+      trackScreenViews: true,
+      trackOutgoingLinks: true,
+      trackAttributes: true,
+      });
+    </script>
+    <script src="https://openpanel.dev/op1.js" defer async></script>
+  </head>
+  <body>
+    <div class="site">
+      <header class="head">
+        <svg class="mark" viewBox="8 8 124 124" aria-hidden="true">
+          <path stroke-width="122" stroke-dasharray="2,38" d="m9,70h122M70,9v122"></path>
+          <path stroke-width="33" stroke-linecap="round" d="m70,30h0m40,40h0m-80,40v0m40,0h0m40,0h0"></path>
+        </svg>
+        <a class="wordmark" href="/">progrium</a><span class="who">Jeff Lindsay</span>
+        <nav class="nav" aria-label="Site"><a href="/articles">articles</a><a href="/logs">logs</a><a href="/projects">projects</a><a href="/about">about</a></nav>
+      </header>
+      <main>
+        <article class="post doc">
+          <div class="byline">doc · draft · updated 2026-11-30</div>
+          <h1>Wanix Grid</h1>
+          <p class="doc-dek">Architecture overview of Wanix Grid, a distributed overlay operating system organized around composable namespaces.</p>
+          <div class="body">
+            <p><em>Architecture overview · Working draft · November 30, 2026</em></p>
+            <p>Wanix Grid is a distributed overlay operating system. It combines the resources of personal computers, browsers, servers and cloud runtimes into a computing environment organized around composable namespaces. Programs can run where appropriate while accessing explicitly authorized resources from elsewhere in the grid.</p>
+            <p>The initial architecture is intentionally simple: one grid server coordinates a collection of nodes. The server establishes identity, discovery and connectivity; it is not a centralized operating system kernel or a mandatory scheduler. Each node can execute work, provide resources, and communicate with other nodes. A grid can consist of one machine, and local functionality remains useful without a grid connection.</p>
+            <h2>1. Architecture at a glance</h2>
+            <pre><code class="language-mermaid">flowchart TB
+    Phone[Mobile app: trust and administration]
+    Public[Public internet] --&gt; Edge[Cloudflare / other ingress]
+    subgraph GridServer[Grid server — initial single deployment]
+        ID[Wanix ID / Hankoid]
+        Link[Wanix Link registry and relay]
+        Gateway[Link HTTP gateway]
+        DB[(Identity and coordination state)]
+        Files[Optional shared dotfs roots]
+        ID --- DB
+        Link --- DB
+        Gateway --- Link
+    end
+    Phone --&gt;|login, approvals, administration| ID
+    Phone --&gt;|node and service discovery| Link
+    Edge --&gt; Gateway
+    subgraph Nodes[Grid nodes]
+        Desktop[Desktop / H9 node]
+        Server[Server / H9 node]
+        Browser[Browser node]
+    end
+    Desktop -. registration and credentials .-&gt; GridServer
+    Server -. registration and credentials .-&gt; GridServer
+    Browser -. registration and credentials .-&gt; GridServer
+    Desktop &lt;--&gt;|authorized peer services| Server
+    Browser &lt;--&gt;|direct or relayed services| Server
+    Gateway --&gt;|private service connection| Server
+</code></pre>
+            <p>A <strong>grid</strong> is an administrative and trust domain. A <strong>node</strong> is a participating runtime, not necessarily a physical device: a laptop daemon, home server, application process, or browser tab may each be a node. A <strong>service</strong> is a named endpoint exposed by a node. A <strong>task</strong> is managed executable work; an executor runs it as an ordinary process. A <strong>namespace</strong> is the composed resource environment that a program sees.</p>
+            <p>One grid normally uses one Link network. The initial server is a single point of coordination failure; nodes retain their local namespaces and task ownership. Direct peer connections may continue during a server outage within the bounds of previously established authority. Federation and highly available coordination are later work.</p>
+            <h2>2. Component architecture</h2>
+            <p>Grid integrates independently useful components rather than introducing a monolithic new runtime. The companion specifications are the source of truth for detailed interfaces and proposed protocol semantics.</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Component</th>
+                  <th>Responsibility</th>
+                  <th>Design reference</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Hyper9 (H9)</strong></td>
+                  <td>Namespace kernel, composition, authorized exports, realization primitives and isolated execution</td>
+                  <td>
+                    <a href="https://github.com/progrium/hyper9">Hyper9</a>
+                    ; namespace integration in 
+                    <a href="/docs/wanix/run#5-hyper9-namespace-references-and-realization">Run §5</a>
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>Wanix Run</strong></td>
+                  <td>Tasks, executors, binary format dispatch, placement, supervision and CLI</td>
+                  <td><a href="/docs/wanix/run">Design and protocol specification</a></td>
+                </tr>
+                <tr>
+                  <td><strong>Wanix Link</strong></td>
+                  <td>Registry, private transport, relay and public gateway</td>
+                  <td><a href="/docs/wanix/link">Design and protocol specification</a></td>
+                </tr>
+                <tr>
+                  <td><strong>Wanix ID</strong></td>
+                  <td>User and machine identity, credentials, approvals, delegated grants and revocation</td>
+                  <td><a href="/docs/wanix/id">Design and protocol specification</a>; implemented by extending Hankoid</td>
+                </tr>
+                <tr>
+                  <td><strong>dotfs</strong></td>
+                  <td>Indexed filesystem trees, content distribution, caching and synchronization</td>
+                  <td>
+                    <a href="https://github.com/progrium/dotfs">dotfs</a>
+                    ; 
+                    <a href="/docs/wanix/run#6-dotfs-in-namespace-realization">Run §6</a>
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>Desktop app</strong></td>
+                  <td>Native appliance wrapper, configuration and host filesystem integration</td>
+                  <td>Sections 5–6 of this document</td>
+                </tr>
+                <tr>
+                  <td><strong>Mobile app</strong></td>
+                  <td>Human authentication, authorization and administration</td>
+                  <td>
+                    Section 7; 
+                    <a href="/docs/wanix/id#12-mobile-and-desktop-administration">ID §12</a>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <pre><code class="language-mermaid">flowchart LR
+    Apps[Desktop / browser / CLI] --&gt; Run[Wanix Run]
+    Apps --&gt; Link[Wanix Link]
+    Apps --&gt; ID[Wanix ID]
+    Run --&gt; H9[Hyper9 namespace kernel]
+    Run -. remote connectivity .-&gt; Link
+    Run -. scoped authority .-&gt; ID
+    H9 --&gt; Dotfs[dotfs and live file services]
+    H9 -. remote attachment .-&gt; Link
+    Link -. identity and grants .-&gt; ID
+    Mobile[Mobile app] --&gt; ID
+    Mobile --&gt; Link
+</code></pre>
+            <p>These arrows represent integration contracts, not mandatory package imports. Run can work locally without Link or ID. Link can operate independently of H9 using static policies or an alternative identity provider. ID is a generic identity and authorization system that can serve applications unrelated to Grid. H9 and dotfs remain useful on their own.</p>
+            <p>Grid owns appliance packaging, service composition, configuration defaults, the integrated user experience and deployment conventions. It should not create a competing identity model, namespace kernel, service discovery mechanism or execution protocol.</p>
+            <h3>Wanix Run</h3>
+            <p>Run separates task descriptions from resolved execution specifications. A task owner selects an executor explicitly, via configurable binary format rules, or using placement policy. Policies can be built-in or ordinary scripts returning a ranked list of eligible executors. Executors implement a canonical 9P protocol with <code>clone</code>, <code>ctl</code>, <code>status</code>, and <code>wait</code> interfaces; Go APIs are adapters for embedding and implementation.</p>
+            <p>Executors realize a Hyper9 namespace and launch the program in it. Native, Hyper9, WASI, Docker, SSH and browser-based executors can share namespace semantics while providing different isolation guarantees. The namespace supplies standard I/O; no independent stdio transport is required. Node-level resource pools and caches avoid double-counting resources shared by multiple executors. Supervision and higher-level cluster reconciliation are consumers of Run rather than mandatory centralized services.</p>
+            <p>See <a href="/docs/wanix/run">Wanix Run</a> for task formats, executor options, namespace references, dotfs realization, placement scripts and lifecycle semantics.</p>
+            <h3>Wanix Link</h3>
+            <p>Link is a named, identity-addressed service network, not a host-level VPN. Its registry manages node identities, endpoint metadata, service advertisements, leases and publication records. The transport supplies authenticated streams, with direct connections where possible and relay fallback. Tailcat is the proposed initial adapter to evaluate; Iroh is an alternative. Neither defines Link's public API. Browser nodes may use relay-based connectivity where necessary. Discoverable metadata must not contain transport secrets.</p>
+            <p>Public ingress is distinct from private connectivity. Link's gateway forwards requests to explicitly published HTTP services using private Link connections. Existing ingress infrastructure supplies public DNS and TLS. Link does not perform scheduling or maintain an inventory of executor load.</p>
+            <p>See <a href="/docs/wanix/link">Wanix Link</a> for registry, addressing, transport, tickets, relay and gateway contracts.</p>
+            <h3>Wanix ID</h3>
+            <p>ID extends Hankoid and Hanko rather than introducing a second account system. Human users, machines, user device sessions and trusted approval devices have distinct identities or credentials. Machines authenticate as themselves and do not inherit their owners' rights. Machine enrollment uses key-based registration with human approval; the Phase 1 machine identity spec (not yet published) remains the detailed implementation reference.</p>
+            <p>The generic approval engine evaluates a request, optionally obtains human approval and permits issuance of scoped, bounded authority. Backchannel human authentication (CIBA) and authorization of agent operations are separate. A credential broker, inspired by factotum, can obtain credentials for specific resources without handing long-lived secrets to tasks.</p>
+            <p>See <a href="/docs/wanix/id">Wanix ID</a> for enrollment, approvals, signed mobile decisions, grants, resource-server enforcement, recovery and implementation phases. The public name Wanix ID does not require renaming the Hankoid repository.</p>
+            <h2>3. Grid server and deployment</h2>
+            <p>The server initially packages Wanix ID, the Link registry and relay, and an optional Link gateway together. Hanko and its PostgreSQL database may be co-located or externally hosted. Shared dotfs storage is optional. A server may also run ordinary node services and executors, but being the grid server is not itself an execution capability.</p>
+            <p>The intended default is an appliance whose portable services run in H9, whether started through a desktop application or deployed headlessly. Platform-specific networking, drivers, keystores and ingress connectors remain adapters at the appropriate boundary. A hosted deployment can choose different storage and infrastructure implementations without changing the client contracts.</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Deployment</th>
+                  <th>Shape</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Local</td>
+                  <td>Desktop or CLI runs H9, namespaces and Run; no remote grid required</td>
+                </tr>
+                <tr>
+                  <td>Personal self-hosted</td>
+                  <td>One machine runs the server and optionally a node; other devices join it</td>
+                </tr>
+                <tr>
+                  <td>Hosted</td>
+                  <td><code>wanix.io</code> operates Grid infrastructure and optional shared storage</td>
+                </tr>
+                <tr>
+                  <td>Hybrid</td>
+                  <td>Self-hosted or hosted coordination; independently owned nodes and storage provide the resources</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>A hosted grid may publish services at <code>*.wanix.link</code>. A self-hosted grid may use its own domain and Cloudflare Tunnel, Tailscale Funnel (subject to its hostname constraints), or other ingress infrastructure. The Link gateway resolves each authorized public hostname to a private service; no custom public tunneling protocol is necessary. A node can also use an external ingress connector directly, independent of Grid publication.</p>
+            <pre><code class="language-mermaid">flowchart LR
+    Internet[Public HTTP client] --&gt; CF[DNS / TLS / Cloudflare edge]
+    CF --&gt; Tunnel[Existing tunnel]
+    Tunnel --&gt; Gateway[Link gateway]
+    Gateway -. resolve publication .-&gt; Registry[Link registry]
+    Gateway --&gt;|authorized private dial| App[Node HTTP service]
+</code></pre>
+            <p>Do not conflate public exposure with private membership. The public gateway does not grant access to other services on a node, and private discovery does not grant permission to connect or attach to a resource.</p>
+            <h2>4. Grid node</h2>
+            <p>A typical native node runs H9, a Link client, a Run task manager, one or more executors, namespace services and local content caching. Nodes advertise named services through Link rather than publishing all resources automatically. A browser node can expose a much smaller set of capabilities and may be ephemeral.</p>
+            <p>A useful conceptual management namespace is:</p>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">/ns/clone           Hyper9 namespace allocation and export management
+</span></span><span class="line"><span class="cl">/task/clone         Run task allocation
+</span></span><span class="line"><span class="cl">/exec/              Executor instances and capability information
+</span></span><span class="line"><span class="cl">/node/              Resource-pool capacity and utilization
+</span></span><span class="line"><span class="cl">/n/&lt;node&gt;/          Explicit mounts of authorized remote services
+</span></span></code></pre>
+            <p>This is a proposed integrated layout, not a new protocol. See the Run specification for the detailed filesystem contracts. Link's optional 9P registry projection can help discover services, but it is not itself a mount of every registered node. A node remains authoritative for its executors, namespace exports and resource access. Discovery and load should not be merged into one central inventory.</p>
+            <p>A node uses its registered identity and transport credentials to connect to peers. Services authenticate and authorize each attachment or operation independently. Namespace references identify a provider and export; they are not bearer credentials. A remote executor realizes the authorized namespace using H9 and dotfs, borrowing executor-local devices where explicitly allowed.</p>
+            <h2>5. Desktop app</h2>
+            <p>The desktop app is a small native appliance wrapper for macOS, Windows and Linux, broadly similar to Tailscale's menu bar or system tray experience. It does not need to implement the distributed operating system itself. Most portable services run inside H9; the wrapper provides the necessary host-specific integration and configuration.</p>
+            <pre><code class="language-mermaid">flowchart TD
+    Tray[Native tray / menu bar / settings] --&gt; Control[Restricted local control interface]
+    CLI[CLI] --&gt; Control
+    Control --&gt; Lifecycle[Host service supervisor and permissions]
+    Lifecycle --&gt; Node[H9: node services]
+    Lifecycle --&gt; Server[H9: optional grid server services]
+    Broker[Host filesystem broker / adapters] &lt;--&gt;|scoped mounts and imports| Node
+    Keychain[Host keystore] --&gt; Lifecycle
+</code></pre>
+            <p>The same installation can operate as a node, a grid server, or both. A background service persists independently of the UI. Headless installs expose equivalent configuration and lifecycle controls. A portable management UI served from within H9 and displayed in a native webview is an option, not a requirement.</p>
+            <p>The initial desktop experience should concentrate on a small set of operations:</p>
+            <ul>
+              <li>Join, create, switch or disconnect from a grid; show the current node identity, status and connection mode.</li>
+              <li>Choose whether the machine contributes execution, storage or other exported services; configure executor instances and resource limits.</li>
+              <li>Manage mounted filesystems, host import/export bindings, and their granted access modes.</li>
+              <li>Inspect local tasks, services, publications and connection failures; explicitly stop or restart the background service.</li>
+              <li>Show enrollment and approval requests, including matching codes where needed; refer sensitive decisions to the trusted mobile app.</li>
+            </ul>
+            <p>A possible tray layout:</p>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">Wanix Grid                       Connected
+</span></span><span class="line"><span class="cl">  Personal grid                  wanix.io
+</span></span><span class="line"><span class="cl">  My node                        laptop
+</span></span><span class="line"><span class="cl">  Nodes…
+</span></span><span class="line"><span class="cl">  Executors and resources…
+</span></span><span class="line"><span class="cl">  Mounts and bindings…
+</span></span><span class="line"><span class="cl">  Running tasks…
+</span></span><span class="line"><span class="cl">  Settings…
+</span></span><span class="line"><span class="cl">  -------------------------------
+</span></span><span class="line"><span class="cl">  Join a grid… / Create a grid…
+</span></span><span class="line"><span class="cl">  Disconnect
+</span></span><span class="line"><span class="cl">  Quit interface / Stop service
+</span></span></code></pre>
+            <p>Quitting the interface, disconnecting from the grid, and stopping the runtime have different consequences. The UI should make these explicit, especially where mounts or background tasks are active.</p>
+            <h2>6. Native filesystem integration and host security</h2>
+            <p>The desktop installation includes host-specific filesystem support for mounting 9P endpoints at ordinary host paths, plus a portable <code>wanix bind</code> command inspired by Plan 9. This feature should also work independently of Grid membership. Users can compose filesystems across local and remote resources using their existing editor, terminal and native applications.</p>
+            <p>The design centralizes the runtime's persistent files and mount views into one managed tree or a small number of controlled trees. For example:</p>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">~/.wanix/
+</span></span><span class="line"><span class="cl">    home/        User-facing managed files
+</span></span><span class="line"><span class="cl">    store/       Persistent dotfs data
+</span></span><span class="line"><span class="cl">    cache/       Shared content cache
+</span></span><span class="line"><span class="cl">    config/      Runtime and node configuration
+</span></span><span class="line"><span class="cl">    mnt/         Explicitly imported resources
+</span></span><span class="line"><span class="cl">    cloud/       Optional mounted shared roots
+</span></span></code></pre>
+            <p>This layout is illustrative. Private keys and privileged control state require separate protection and must not automatically be visible in exported or task namespaces.</p>
+            <pre><code class="language-mermaid">flowchart LR
+    Native[Native applications and host paths] &lt;--&gt;|mount / bind| Broker[Privileged filesystem broker]
+    subgraph Outer[Outer host sandbox]
+        Tree[Managed storage tree]
+        subgraph Inner[H9 task boundary]
+            NS[Composed namespace]
+            Task[Isolated program]
+            NS --&gt; Task
+        end
+        Tree --&gt; NS
+    end
+    Broker &lt;--&gt;|explicitly authorized views| Tree
+    Remote[Remote 9P resources] --&gt; Broker
+</code></pre>
+            <p>The privileged filesystem broker mediates requests that cross the host boundary. It should be separate from the sandboxed runtime, with a narrow interface and explicit grants for each source, target and access mode. The host sandbox limits H9 to its managed storage and approved resources. Within H9, task-specific namespaces constrain what individual programs receive. Enforcement by the relevant executor is separate: weakly isolated native executors cannot claim confinement merely because they present the same namespace.</p>
+            <pre tabindex="0" class="chroma"><code class="language-sh"><span class="line"><span class="cl"><span class="c1"># Expose managed files where native applications expect them.</span>
+</span></span><span class="line"><span class="cl">wanix <span class="nb">bind</span> ~/.wanix/home/projects ~/Projects
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># Import a host directory into the managed tree, read-only.</span>
+</span></span><span class="line"><span class="cl">wanix <span class="nb">bind</span> --ro ~/Documents ~/.wanix/mnt/documents
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># Mount an authorized remote service (illustrative root selection).</span>
+</span></span><span class="line"><span class="cl">wanix mount grid!build1!9p ~/Remote
+</span></span></code></pre>
+            <p>Bindings expose another view rather than copying files. Linux bind mounts, mount namespaces and native 9P/FUSE, macOS filesystem extensions or user-space adapters, and Windows filesystem providers may differ considerably. The initial cross-platform contract should promise only the semantics actually supported: mounting, controlled path bindings and explicit grants. Ordered union bindings and process-private host namespaces remain design targets. A mount is not a sandbox, and remote ID approval alone cannot bypass operating-system permission checks. Revocation must address active handles and independent copies honestly.</p>
+            <h2>7. Mobile app</h2>
+            <p>The mobile app is the human trust and administration console. A user signs into their grid using ID, then separately enrolls the phone as a trusted approval device. The phone is not required to be a compute node. It may become one later under a separate node identity and registration.</p>
+            <p>The app supports:</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>View</th>
+                  <th>Core functionality</th>
+                  <th>Authority/source</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Account / grid</td>
+                  <td>Sign in, select issuer, see account and security state</td>
+                  <td>ID</td>
+                </tr>
+                <tr>
+                  <td>Approvals</td>
+                  <td>Review and approve or deny pending requests; match codes, verify user presence</td>
+                  <td>ID</td>
+                </tr>
+                <tr>
+                  <td>Nodes</td>
+                  <td>List registered nodes, online/offline status, advertised services and publications</td>
+                  <td>Link</td>
+                </tr>
+                <tr>
+                  <td>Security</td>
+                  <td>Enrolled machines, trusted devices, active grants, revocation and recovery</td>
+                  <td>ID</td>
+                </tr>
+                <tr>
+                  <td>Activity</td>
+                  <td>Review authentication and authorization history; relevant node events</td>
+                  <td>ID and Link</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>The app should support a foreground connection or refresh from the outset. Push notifications may later wake the app when it is closed. They are a delivery hint, not proof of an approval. The app fetches the authoritative request from the correct grid, displays the requester, resource, action, scope, duration and any matching code, obtains local user verification according to policy, then signs a decision bound to that request. The phone's protected approval key is distinct from its login session.</p>
+            <pre><code class="language-mermaid">sequenceDiagram
+    participant R as CLI / desktop / agent
+    participant I as Wanix ID
+    participant M as Mobile app
+    participant S as Resource server
+    R-&gt;&gt;I: Authenticate and submit scoped request
+    I-&gt;&gt;I: Evaluate policy
+    I--&gt;&gt;M: Notification or foreground event
+    M-&gt;&gt;I: Fetch authoritative request
+    M-&gt;&gt;M: Review and verify user
+    M-&gt;&gt;I: Signed approve / deny decision
+    I--&gt;&gt;R: Decision#59; redeem approved grant
+    R-&gt;&gt;S: Present scoped credential
+    S-&gt;&gt;S: Enforce action, scope, expiry and revocation
+</code></pre>
+            <p>For example, a coding agent on <code>build1</code> requests permission to write <code>/outputs/build-42</code> for 15 minutes. The user sees the actual requester and requested operation, approves it on the phone, and the agent receives only the corresponding authority. This is not a login as the user. Other common flows include approving a new machine, a CLI sign-in, remote administration and service publication. Host filesystem imports additionally require local host policy and consent.</p>
+            <p>The app is deliberately a trust console first; it does not need a complete distributed desktop or task editor. Foreground approvals let self-hosted grids operate without a Wanix-operated notification service. Remote mobile push may require APNs/FCM or a shared notification broker; the broker must not control authority or receive reusable approval credentials. Recovery from a lost phone and additional trusted devices belong to the ID lifecycle, not to Link membership.</p>
+            <h2>8. Storage, namespaces and data locality</h2>
+            <p>Storage is provided by ordinary filesystem services accessible through the namespace. dotfs makes those trees efficient to distribute and synchronize: indexes carry metadata and BLAKE3 hashes, content can be fetched on demand and cached across executors, and event streams plus staged/version-conditional commits support updates. Live 9P services remain essential for pipes, devices and dynamic resources.</p>
+            <p>A shared root may be hosted by the grid server, another node or an external implementation. The earlier hosted proposal uses Durable Objects and R2, while local dotfs uses filesystem-backed storage and SQLite. These are deployment choices behind the common protocol, not requirements for Grid. Encryption, content-cache authorization and storage durability must be evaluated per implementation. Hash knowledge alone does not authorize file access.</p>
+            <p>Run can place work near cached content or required devices, without a separate image registry or a universal container format. A required-file directive can ensure critical files are present and verified before execution. Materialized writable trees require explicit synchronization and conflict semantics; they must not be mistaken for live remote mounts.</p>
+            <h2>9. An integrated workflow</h2>
+            <p>Consider a laptop, a GPU server named <code>build1</code>, and a phone enrolled as a trusted device. The user wants to run a build or inference job remotely while retaining access to local project files.</p>
+            <ol>
+              <li>Install the desktop app on the laptop and node software on <code>build1</code>. Create a grid or join an existing one. ID enrolls each persistent machine; Link registers the nodes and advertises permitted services.</li>
+              <li>Import a project directory through the desktop filesystem broker and compose a task namespace. Bind only the relevant source, outputs and required resources. Publish a scoped namespace export for the chosen executor.</li>
+              <li>Run selects an executor by explicit choice, format dispatch or placement policy. It can prefer <code>build1</code> when it offers the right binary format, GPU, isolation and cached data. The task owner retains control of the task and its lifecycle.</li>
+              <li>Link resolves and connects to the target service using the appropriate authority. The executor realizes the Hyper9 namespace, using local device resources and dotfs caching where available, and starts the program. If a new permission is needed, ID can request a scoped approval from the phone.</li>
+              <li>Output is written through the task namespace to authorized persistent storage. The task manager receives the result; the desktop can expose the output via a host binding. A long-lived HTTP service could additionally be published through Link's gateway, subject to policy.</li>
+            </ol>
+            <p>Illustrative CLI:</p>
+            <pre tabindex="0" class="chroma"><code class="language-sh"><span class="line"><span class="cl">wanix link join https://grid.example.com --name laptop
+</span></span><span class="line"><span class="cl">wanix link up
+</span></span><span class="line"><span class="cl">wanix link ls
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># After mounting the remote executor service and granting source access:</span>
+</span></span><span class="line"><span class="cl">wanix run -x /n/build1/exec/h9 --bind <span class="s2">&#34;</span><span class="nv">$PWD</span><span class="s2">:/src:ro&#34;</span> make all
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># Publish a named HTTP service only if authorized.</span>
+</span></span><span class="line"><span class="cl">wanix link publish build1!web --name myapp
+</span></span></code></pre>
+            <p>The CLI examples across the component specs are provisional. This overview uses their conventions rather than introducing a separate Grid command grammar.</p>
+            <h2>10. Trust, failure and operational boundaries</h2>
+            <p>Grid membership is not blanket authority. Keep these checks separate: identity issuance by ID; service discovery and connection admission by Link; filesystem export checks by Hyper9 or the relevant file server; execution admission and isolation by Run executors; and native filesystem grants by the host broker. A compromised executor can read resources legitimately exported to it, regardless of isolation applied to its processes. Do not export more than it needs.</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Failure</th>
+                  <th>Intended initial behavior</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Grid server unavailable</td>
+                  <td>Local operation and valid direct sessions may continue. Fresh discovery, enrollment, approval, relay and gateway operations may fail.</td>
+                </tr>
+                <tr>
+                  <td>Node disappears</td>
+                  <td>Presence expires and connections fail; durable task owners may recover or restart eligible work. Loss of contact is not proof of termination.</td>
+                </tr>
+                <tr>
+                  <td>Grant or device revoked</td>
+                  <td>Reject new uses and invalidate active sessions as required by the resource contract. Enforce expiry even during disconnection.</td>
+                </tr>
+                <tr>
+                  <td>Browser closes</td>
+                  <td>Ephemeral resources and locally owned tasks may disappear. Durable work needs a surviving owner and namespace.</td>
+                </tr>
+                <tr>
+                  <td>Host runtime compromised</td>
+                  <td>Outer sandbox and explicit broker permissions limit host access; weakly isolated executors require distinct policy.</td>
+                </tr>
+                <tr>
+                  <td>Phone lost</td>
+                  <td>Recover through configured ID recovery methods; revoke the authenticator and review related sessions and grants.</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>Back up server configuration, database and signing keys. Recovery must not silently restore revoked authority. Audit administrative decisions, but do not log secrets or reusable credentials. Task submission and recovery need idempotency, leases and conservative handling of ambiguous outcomes. Higher-level supervision and replicated reconciliation are built on the task and service interfaces; Grid v1 does not promise transparent process migration or exactly-once effects.</p>
+            <h2>11. Implementation strategy</h2>
+            <p>The component boundaries are intended to allow concurrent work. Their detailed milestones and conformance tests are in the companion specs; Grid should add cross-component integration tests rather than duplicate those suites.</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Workstream</th>
+                  <th>First integration deliverable</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Hyper9 / filesystem</td>
+                  <td>Export and attach namespaces, native realization and managed-tree host mediation</td>
+                </tr>
+                <tr>
+                  <td>Run</td>
+                  <td>Local native/H9/WASI execution, task grammar, executor protocol and conformance tests</td>
+                </tr>
+                <tr>
+                  <td>Link</td>
+                  <td>Authenticated registry, service dialing, transport evaluation, relay fallback and gateway</td>
+                </tr>
+                <tr>
+                  <td>ID / Hankoid</td>
+                  <td>Machine enrollment and generic approvals as independent foundations; trusted devices and grants follow</td>
+                </tr>
+                <tr>
+                  <td>dotfs</td>
+                  <td>Indexed mounts, shared content cache, verified required-file realization</td>
+                </tr>
+                <tr>
+                  <td>Desktop</td>
+                  <td>Local appliance lifecycle and configuration UI; filesystem import/export controls</td>
+                </tr>
+                <tr>
+                  <td>Mobile</td>
+                  <td>Native login, node and security views, foreground approval UI against mock then live APIs</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>A practical integration sequence (proposed, not a commitment to serialize development):</p>
+            <ul>
+              <li><strong>Local appliance:</strong> install a native wrapper, run H9 and Run, compose a namespace and mount it on the host. Validate the outer sandbox and broker.</li>
+              <li><strong>Private grid:</strong> start one ID/Link server, enroll two nodes, discover a service and attach an authorized remote namespace. Use test credentials where necessary until the ID machine profile is ready.</li>
+              <li><strong>Distributed work:</strong> run a task on a remote executor with a realized namespace, shared dotfs cache and durable output. Exercise leases and failure recovery.</li>
+              <li><strong>Human authorization:</strong> enroll a phone, approve a bounded agent request and verify active grant expiry/revocation. Add push separately from foreground approvals.</li>
+              <li><strong>Public services:</strong> configure a gateway and existing public ingress; publish and revoke a selected HTTP service. Hosted <code>wanix.io</code> and self-hosted deployments use the same interfaces.</li>
+            </ul>
+            <p>The minimum integration tests should cover ordinary local operation with no grid, node join and removal, authorized private dialing, denied namespace attachment, remote execution with verified content, a host import that cannot escape its approved tree, human-approved limited access, revocation of active access, and public publication limited to its intended service. Exercise grid-server failure and ambiguous remote task outcomes rather than assuming reliable connectivity.</p>
+            <h2>12. Decisions and open questions</h2>
+            <p>The established direction is a single initial grid server, distributed execution, H9 as the namespace kernel and portable runtime, 9P resource interfaces, independently usable Run/Link/ID components, a small desktop appliance with native filesystem integration, and a mobile trust console. The detailed specs remain working drafts.</p>
+            <p>Grid-level questions still to resolve:</p>
+            <ul>
+              <li>The exact native packaging, lifecycle, sandbox mechanism and filesystem adapter for each supported desktop OS; what portable <code>bind</code> semantics can be guaranteed.</li>
+              <li>The local control API and configuration/state layout shared by desktop UI and headless deployments.</li>
+              <li>The hosted service/account topology, storage ownership and <code>wanix.link</code> hostname policy, including abuse controls and revocation.</li>
+              <li>The mobile app distribution and notification broker model for independently self-hosted grids; trusted-device bootstrap and recovery UX.</li>
+              <li>The initial supported executor set, transport adapter and browser capabilities, subject to implementation validation.</li>
+              <li>The concrete credential broker and attachment authentication integrations across Link, Run, Hyper9 and dotfs. Neither a new namespace kernel nor a shared secret-bearing discovery directory is implied.</li>
+              <li>Whether and how to support multiple grids in the integrated app, highly available coordination, and durable task ownership across server failures. Link's separately configured networks do not imply federation.</li>
+            </ul>
+            <p>The document intentionally does not freeze platform APIs, transport wire formats, protocol grammar or credential profiles. Refer to the corresponding component specifications for their proposed details and remaining decisions.</p>
+            <h2>Companion documents and design inputs</h2>
+            <ul>
+              <li><a href="/docs/wanix/run">Wanix Run — Design and Protocol Specification</a></li>
+              <li><a href="/docs/wanix/link">Wanix Link — Design and Protocol Specification</a></li>
+              <li><a href="/docs/wanix/id">Wanix ID — Design and Protocol Specification</a></li>
+              <li>Hankoid Phase 1 — Machine Identity and Enrollment (not yet published)</li>
+              <li>Earlier Grid architecture and product design (not published) — original desktop, mobile and host integration sketches; this overview supersedes the earlier component organization.</li>
+              <li>Original notes: <em>Linking self-hosted Wanix servers to wanix.io</em> (November 28) and <em>Tasks and where they run in a rebuilt Wanix</em> (November 29). The later companion specs take precedence over early protocol and naming sketches.</li>
+            </ul>
+          </div>
+          <div class="doc-foot meta"></div>
+        </article>
+      </main>
+      <footer class="foot">
+        <span>
+          [ 
+          <a href="/docs/wanix/grid.txt" title="this page as plain text">txt</a>
+          · <a href="/feeds" title="feeds">rss</a> · 
+          <a href="https://github.com/progrium/progrium.xyz/blob/main/docs/wanix/grid.md" title="this page&#39;s source on GitHub">edit</a>
+          ]
+        </span>
+        <span class="elsewhere">
+          <a href="/newsletter"><strong>newsletter</strong></a><a href="https://github.com/progrium">github</a><a href="https://mas.to/@progrium">mastodon</a>
+          <a href="https://bsky.app/profile/progrium.bsky.social">bsky</a>
+          <a href="https://x.com/progrium">x</a>
+        </span>
+        <span class="tended">
+          <span class="keys">
+            <button type="button" class="key small" id="modekey" aria-label="switch between light and dark">◐ <span class="mk-l">dark</span></button>
+            <button type="button" class="key small" id="bootkey" title="boot 9/ux: browse this site as files (reload to exit)">🖥️ boot 9/ux</button>
+          </span>
+          <span>
+            last tended 2026-12-01 ·
+            <span class="built">
+              built with 
+              <a href="https://progrium.github.io/taragen/">taragen</a>
+            </span>
+          </span>
+        </span>
+      </footer>
+    </div>
+  </body>
+</html>

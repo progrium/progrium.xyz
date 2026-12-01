@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Wanix ID · progrium</title>
+    <meta name="description" content="Architecture and protocol specification for Wanix ID, a self-hostable identity, credential and authorization service built on Hankoid."/>
+    <script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+    <link rel="preload" href="/_assets/fonts/Recursive.woff2" as="font" type="font/woff2" crossorigin="anonymous"/>
+    <link rel="stylesheet" href="/_assets/style.css"/>
+    <script src="/_assets/site.js" defer></script>
+    <link rel="icon" href="/_assets/glider.svg"/>
+    <link rel="alternate" type="application/rss+xml" title="progrium.xyz: everything" href="/feed.xml"/>
+    <link rel="alternate" type="application/rss+xml" title="progrium.xyz: articles" href="/articles/feed.xml"/>
+    <link rel="alternate" type="application/rss+xml" title="progrium.xyz: logs" href="/logs/feed.xml"/>
+    <link rel="alternate" type="text/plain" href="/docs/wanix/id.txt"/>
+    <link rel="canonical" href="https://progrium.xyz/docs/wanix/id"/>
+    <meta property="og:site_name" content="progrium.xyz"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:title" content="Wanix ID"/>
+    <meta property="og:description" content="Architecture and protocol specification for Wanix ID, a self-hostable identity, credential and authorization service built on Hankoid."/>
+    <meta property="og:url" content="https://progrium.xyz/docs/wanix/id"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:creator" content="@progrium"/>
+    <meta property="og:image" content="https://progrium.xyz/docs/wanix/id.card.png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="article:published_time" content="2026-11-30T00:00:00Z"/>
+    <script>
+      window.op=window.op||function(){var n=[];return new Proxy(function(){arguments.length&&n.push([].slice.call(arguments))},{get:function(t,r){return"q"===r?n:function(){n.push([r].concat([].slice.call(arguments)))}} ,has:function(t,r){return"q"===r}}) }();
+      window.op('init', {
+      clientId: '3d352d3c-32fd-4fc2-b5a7-a79320e8cd9b',
+      trackScreenViews: true,
+      trackOutgoingLinks: true,
+      trackAttributes: true,
+      });
+    </script>
+    <script src="https://openpanel.dev/op1.js" defer async></script>
+  </head>
+  <body>
+    <div class="site">
+      <header class="head">
+        <svg class="mark" viewBox="8 8 124 124" aria-hidden="true">
+          <path stroke-width="122" stroke-dasharray="2,38" d="m9,70h122M70,9v122"></path>
+          <path stroke-width="33" stroke-linecap="round" d="m70,30h0m40,40h0m-80,40v0m40,0h0m40,0h0"></path>
+        </svg>
+        <a class="wordmark" href="/">progrium</a><span class="who">Jeff Lindsay</span>
+        <nav class="nav" aria-label="Site"><a href="/articles">articles</a><a href="/logs">logs</a><a href="/projects">projects</a><a href="/about">about</a></nav>
+      </header>
+      <main>
+        <article class="post doc">
+          <div class="byline">doc · draft · updated 2026-11-30</div>
+          <h1>Wanix ID</h1>
+          <p class="doc-dek">Architecture and protocol specification for Wanix ID, a self-hostable identity, credential and authorization service built on Hankoid.</p>
+          <div class="body">
+            <p><em>Architecture and protocol specification · Working draft · November 30, 2026</em></p>
+            <p>Wanix ID is a self-hostable identity, credential and authorization service. It gives humans, machines and applications independent identities; provides a mechanism to request additional authority; and allows people to approve sensitive actions from trusted devices. It is the identity component of Wanix Grid, but is intended to be useful without Grid, Link, Run or Hyper9.</p>
+            <p>Hankoid is the implementation foundation. The name Wanix ID describes the component's role in the larger system; it does not require renaming the Hankoid repository, package names or existing OAuth endpoints. The design extends rather than replaces Hanko-backed account management and Hankoid's existing OIDC provider.</p>
+            <p>This document consolidates the Grid discussions, <code>hankoid-machine-identity.md</code>, <code>wanix-link.md</code> and <code>wanix-run.md</code>. The machine identity document remains the detailed Phase 1 contract. Subsequent protocols in this document are proposed, not implemented or frozen. Existing implementation claims are based on the earlier review of public Hankoid documentation, not a fresh source-code audit.</p>
+            <h2>1. Goals and boundaries</h2>
+            <ul>
+              <li>Humans authenticate with their existing accounts and passkeys. Nonhuman principals authenticate with their own keys rather than inheriting human credentials.</li>
+              <li>Headless clients can enroll with human consent and operate without a browser session or stored user password.</li>
+              <li>Applications, machines and agents can request narrowly scoped, short-lived additional authority. Policy may grant it automatically, deny it, or require a human decision.</li>
+              <li>A native mobile app acts as a trusted authentication and approval device, as well as an administrative console. The app works while open without push delivery; platform push services provide optional background notification.</li>
+              <li>Resource servers enforce their own authorization using ID-issued credentials, local policy and current resource state. ID is not a proxy on every request.</li>
+              <li>The server is embeddable or deployable independently; clients and resource servers integrate through OAuth/OIDC and small documented extension APIs.</li>
+              <li>One server and database are sufficient initially. A self-hosted identity authority does not require a wanix.io account or a central Wanix service.</li>
+            </ul>
+            <p>Non-goals: a new password or passkey system, a general secrets vault, a device management/attestation platform, a global identity federation, a network relay, a node registry, a scheduler, and a universal policy language. ID does not know the topology of a Grid, the implementation of a filesystem, or how an executor starts a process. Live resource authority is distinct from human ownership, account login and network membership.</p>
+            <h3>Existing foundation and proposed work</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Area</th>
+                  <th>Documented Hankoid foundation</th>
+                  <th>ID extension</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Human identity</td>
+                  <td>Hanko accounts, passkeys, sessions, organization/role rules</td>
+                  <td>Native-client integration, optional upstream OIDC</td>
+                </tr>
+                <tr>
+                  <td>OAuth/OIDC</td>
+                  <td>Authorization code/PKCE, configured clients/resources, issuer metadata</td>
+                  <td>Human-approved dynamic machine clients, CIBA poll mode</td>
+                </tr>
+                <tr>
+                  <td>Device flow</td>
+                  <td>Browser confirmation, code polling, persistent device sessions</td>
+                  <td>Shared approval engine; keep existing user-device semantics</td>
+                </tr>
+                <tr>
+                  <td>Credentials</td>
+                  <td>Resource-specific tokens, rotating refresh tokens, credential helper</td>
+                  <td>Machine assertions, temporary grants, optional DPoP</td>
+                </tr>
+                <tr>
+                  <td>Resource enforcement</td>
+                  <td>Introspection, device revocation feed, authenticated 9P WebSocket gateway</td>
+                  <td>Typed principals, grant revocation, active-session expiry</td>
+                </tr>
+                <tr>
+                  <td>Human approvals</td>
+                  <td>Device authorization confirmation</td>
+                  <td>Generic request and decision lifecycle, signed mobile approvals</td>
+                </tr>
+                <tr>
+                  <td>Administration</td>
+                  <td>Account/device management</td>
+                  <td>Machines, trusted authenticators, pending requests, grants, audit</td>
+                </tr>
+              </tbody>
+            </table>
+            <h2>2. Architecture</h2>
+            <pre><code class="language-mermaid">flowchart TD
+    Human[Human / browser] --&gt; Hanko[Hanko accounts and passkeys]
+    Phone[Trusted mobile app] &lt;--&gt;|authenticated API / signed decisions| ID
+    App[CLI / machine / agent] &lt;--&gt;|OAuth and approval APIs| ID
+    subgraph Authority[Wanix ID / Hankoid]
+        ID[OIDC and credential endpoints]
+        ID --&gt; Policy[Policy / enrollment / approval engine]
+        Policy --&gt; State[(PostgreSQL)]
+        ID --&gt; Keys[Issuer signing keys]
+        Policy --&gt; Notify[Notification delivery adapter]
+        Hanko --&gt; ID
+    end
+    Notify -. wake-up only .-&gt; Phone
+    App --&gt;|scoped access token| RS[Resource server]
+    ID -. JWKS / introspection / revocation .-&gt; RS
+</code></pre>
+            <p>ID has three surfaces: standard OAuth/OIDC endpoints; management and approval APIs; resource verification and revocation interfaces. The mobile and desktop UI are consumers, not privileged implementations of authorization policy. The issuer holds signing keys; the client holds its machine or authenticator private keys. Notification services are not trust authorities.</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Component</th>
+                  <th>Responsibility</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Wanix ID / Hankoid</td>
+                  <td>Identity, enrollment, credentials, approvals, grants and revocation</td>
+                </tr>
+                <tr>
+                  <td>Wanix Link</td>
+                  <td>Node registration, transport-key binding, service admission, connection tickets, relaying, publication</td>
+                </tr>
+                <tr>
+                  <td>Wanix Run</td>
+                  <td>Task ownership, executor admission, placement, supervision</td>
+                </tr>
+                <tr>
+                  <td>Hyper9</td>
+                  <td>Namespace composition, export, attachment and isolation</td>
+                </tr>
+                <tr>
+                  <td>dotfs</td>
+                  <td>Filesystem operations, roots, synchronization and content storage</td>
+                </tr>
+                <tr>
+                  <td>Mobile app</td>
+                  <td>Human interaction, trusted device proof, approval decisions, administration</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>A Grid server can embed ID and Link together. Their audiences, databases/logical state and authorization decisions must remain distinct. No Grid-specific dependency is necessary in the identity implementation.</p>
+            <h2>3. Principals, clients and credentials</h2>
+            <p>A principal is identified by <code>(iss, sub)</code>, not by a display name, email address, transport key or local database ID alone. The issuer is the security boundary. One deployment may host multiple administrative domains via policy; cross-issuer federation is not implied.</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Object</th>
+                  <th>Meaning</th>
+                  <th>Authentication / authority</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>User</td>
+                  <td>Human account backed by Hanko</td>
+                  <td>Passkey/session; OIDC user tokens</td>
+                </tr>
+                <tr>
+                  <td>OAuth client</td>
+                  <td>Registered application that initiates a flow</td>
+                  <td>Public client + PKCE or confidential client authentication</td>
+                </tr>
+                <tr>
+                  <td>User device session</td>
+                  <td>Existing Hankoid device grant (<code>did</code>)</td>
+                  <td>User identity and its authorized scopes</td>
+                </tr>
+                <tr>
+                  <td>Machine</td>
+                  <td>Independent key-bearing principal, <code>machine:&lt;uuid&gt;</code></td>
+                  <td><code>private_key_jwt</code>, client credentials</td>
+                </tr>
+                <tr>
+                  <td>Agent</td>
+                  <td>Application or automation acting independently or under delegation</td>
+                  <td>Initially a machine principal with an agent enrollment profile</td>
+                </tr>
+                <tr>
+                  <td>Trusted authenticator</td>
+                  <td>Registered approval key on a device, owned by a user</td>
+                  <td>Signed decision; does not itself grant resource access</td>
+                </tr>
+                <tr>
+                  <td>Resource</td>
+                  <td>Registered token audience and authorization semantics</td>
+                  <td>Resource-specific validation and enforcement</td>
+                </tr>
+                <tr>
+                  <td>Grant</td>
+                  <td>Revocable authorization record permitting a principal to exercise specified authority</td>
+                  <td>Allows issuance of bounded credentials, not a login session</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>A machine has an owner, but ownership does not imply access to all of the owner's files, nodes or services. An agent should normally act as itself; it need not be a special new principal type in v1. Distinguish the beneficiary of an operation, the requester, the human approver and the actual actor executing it. Never turn approval of a machine operation into a user ID token.</p>
+            <p>A phone can hold several independent relationships with the same issuer: a native user session, a trusted authenticator registration, and optionally a separate machine registration if it participates in a Grid. Revoking one has defined consequences for the others; merely installing the app creates no machine or authenticator authority.</p>
+            <h3>Key separation</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Key / credential</th>
+                  <th>Purpose</th>
+                  <th>Storage</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Issuer signing key</td>
+                  <td>Sign access/ID tokens</td>
+                  <td>Server-side protected keystore</td>
+                </tr>
+                <tr>
+                  <td>User passkey</td>
+                  <td>Authenticate human</td>
+                  <td>Hanko/WebAuthn ecosystem</td>
+                </tr>
+                <tr>
+                  <td>Machine key</td>
+                  <td>Authenticate machine to issuer</td>
+                  <td>Machine-local protected store</td>
+                </tr>
+                <tr>
+                  <td>Trusted-device approval key</td>
+                  <td>Sign a human's decision</td>
+                  <td>Platform keystore, user verification when supported</td>
+                </tr>
+                <tr>
+                  <td>Transport key</td>
+                  <td>Authenticate encrypted peer connections</td>
+                  <td>Link, not ID</td>
+                </tr>
+                <tr>
+                  <td>Access token</td>
+                  <td>Bounded authority for one resource</td>
+                  <td>Broker/client memory or protected cache</td>
+                </tr>
+                <tr>
+                  <td>Refresh token</td>
+                  <td>Renew a user/client grant where applicable</td>
+                  <td>Restricted client store; rotation and replay detection</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>Do not reuse signing keys across protocols. In particular, machine authentication keys and Link transport keys should remain separate, with Link establishing the association after enrollment. A <code>private_key_jwt</code> assertion authenticates the client at issuance; it does not automatically sender-constrain the resulting bearer access token.</p>
+            <h2>4. Human authentication and native applications</h2>
+            <p>Retain the existing Hanko login, OIDC authorization code flow and PKCE, and browser-approved device authorization grant. Native apps are registered public clients (no embedded shared secret), use an external system browser and PKCE S256, verify state/nonce/issuer as appropriate, and use a registered app-claimed HTTPS redirect or another supported native redirect mechanism. Protect refresh tokens using the platform credential store. Do not use embedded browser views to collect user credentials.</p>
+            <p>Desktop and CLI clients can use device authorization if a system browser is unavailable. The mobile app can authenticate through normal OIDC without being a trusted approval device. Trust registration is a separate elevated operation (§7).</p>
+            <pre tabindex="0" class="chroma"><code class="language-sh"><span class="line"><span class="cl"><span class="c1"># Existing Hankoid-style login; illustrative integrated aliases below.</span>
+</span></span><span class="line"><span class="cl">wanix id login --issuer https://auth.example.com/oidc
+</span></span><span class="line"><span class="cl">wanix id whoami
+</span></span><span class="line"><span class="cl">wanix id <span class="nb">logout</span>
+</span></span></code></pre>
+            <p>Logout ends the relevant user session; it does not revoke independently enrolled machines. Distinguish local forget, session logout, device revocation, authenticator revocation and machine unlink. All must be explicit in the UI.</p>
+            <p>A future deployment may support upstream OIDC providers (for example, allowing a self-hosted server to accept login from wanix.io). Key upstream account mappings by verified <code>(iss, sub)</code>, not email; do not automatically trust arbitrary tokens issued to another application. Define explicit account-linking and administrative assignment policy. Upstream sign-in is separate from machine enrollment and does not establish trust in another Grid.</p>
+            <h2>5. Machine identity and enrollment (Phase 1)</h2>
+            <p>The detailed normative working proposal is <code>hankoid-machine-identity.md</code>. Keep its endpoint names, claim profile, key and permission semantics, and compatibility guarantees. The following is an overview for integration planning, not a competing enrollment protocol.</p>
+            <pre><code class="language-mermaid">sequenceDiagram
+    participant M as Machine
+    participant I as ID
+    participant H as Human browser
+    M-&gt;&gt;M: Generate and persist Ed25519 key
+    M-&gt;&gt;I: POST machine_enrollment (profile, JWK, permissions)
+    I--&gt;&gt;M: Enrollment code + user code + URL
+    H-&gt;&gt;I: Sign in#59; review name, fingerprint, requested permissions
+    H-&gt;&gt;I: Approve subset (or deny)
+    M-&gt;&gt;I: POST machine_enrollment/poll (code + fresh signed proof)
+    I--&gt;&gt;M: machine ID and client ID
+    M-&gt;&gt;I: OAuth client_credentials + private_key_jwt
+    I--&gt;&gt;M: Short-lived resource-specific access token
+</code></pre>
+            <p>The enrollment profile is operator configuration and constrains eligibility, approved resource/scope pairs and quotas. Human approval cannot grant permissions outside the profile. A machine record persists across reboots and user logout. The owner can revoke it; revocation is terminal. Revoked keys cannot be reused. Phase 1 key replacement is re-enrollment, not an in-place rotation protocol.</p>
+            <p>Use the existing device authorization UI and code generator, but separate machine enrollment endpoints from RFC 8628 token redemption. Proof of possession at enrollment redemption binds the public key to the approved request. Machine client assertions use EdDSA, a registered JWK thumbprint, exact token endpoint audience, short validity and single-use <code>jti</code>. Both polling proofs and client assertions have durable replay protection.</p>
+            <pre tabindex="0" class="chroma"><code class="language-yaml"><span class="line"><span class="cl"><span class="c"># Proposed additions to Hankoid config (from the Phase 1 spec).</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="nt">oidc</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">store</span><span class="p">:</span><span class="w"> </span><span class="l">postgres</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">machines</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">profiles</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span>- <span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l">node</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l">Compute node</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">access</span><span class="p">:</span><span class="w"> </span>{<span class="nt">organization</span><span class="p">:</span><span class="w"> </span><span class="l">staff}</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">resources</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">registry</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="l">register]</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">          </span><span class="nt">relay</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="l">connect]</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">        </span><span class="nt">max_per_user</span><span class="p">:</span><span class="w"> </span><span class="m">20</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">enrollment_ttl</span><span class="p">:</span><span class="w"> </span><span class="l">10m</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">assertion_ttl</span><span class="p">:</span><span class="w"> </span><span class="l">60s</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">access_token_ttl</span><span class="p">:</span><span class="w"> </span><span class="l">5m</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">resources</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span>- <span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l">registry</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">audience</span><span class="p">:</span><span class="w"> </span><span class="l">https://grid.example.com/registry</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">allow_machines</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span>- <span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l">relay</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">audience</span><span class="p">:</span><span class="w"> </span><span class="l">wss://grid.example.com/relay</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">allow_machines</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w">
+</span></span></span></code></pre>
+            <pre tabindex="0" class="chroma"><code class="language-sh"><span class="line"><span class="cl">hankoid machine enroll --issuer https://auth.example.com/oidc <span class="se">\
+</span></span></span><span class="line"><span class="cl"><span class="se"></span>  --profile node --name build1 <span class="se">\
+</span></span></span><span class="line"><span class="cl"><span class="se"></span>  --permission registry:register --permission relay:connect
+</span></span><span class="line"><span class="cl">hankoid machine token --issuer https://auth.example.com/oidc --name build1 <span class="se">\
+</span></span></span><span class="line"><span class="cl"><span class="se"></span>  --resource https://grid.example.com/registry --scope register
+</span></span><span class="line"><span class="cl">hankoid machine unlink --issuer https://auth.example.com/oidc --name build1
+</span></span></code></pre>
+            <p>After successful enrollment the machine is a dynamically registered confidential client, restricted to <code>client_credentials</code> and <code>private_key_jwt</code>. It receives neither ID nor refresh tokens. It authenticates repeatedly using its own private key. No arbitrary dynamic OAuth client registration endpoint is required.</p>
+            <p>Example machine access token claims (illustrative; standard timestamps and token ID also required):</p>
+            <pre tabindex="0" class="chroma"><code class="language-json"><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;iss&#34;</span><span class="p">:</span> <span class="s2">&#34;https://auth.example.com/oidc&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;sub&#34;</span><span class="p">:</span> <span class="s2">&#34;machine:018f0a00-0000-7000-8000-000000000001&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;client_id&#34;</span><span class="p">:</span> <span class="s2">&#34;machine:018f0a00-0000-7000-8000-000000000001&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;principal_type&#34;</span><span class="p">:</span> <span class="s2">&#34;machine&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;aud&#34;</span><span class="p">:</span> <span class="s2">&#34;https://grid.example.com/registry&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;scope&#34;</span><span class="p">:</span> <span class="s2">&#34;register&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;iat&#34;</span><span class="p">:</span> <span class="mi">1796032800</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;exp&#34;</span><span class="p">:</span> <span class="mi">1796033100</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;jti&#34;</span><span class="p">:</span> <span class="s2">&#34;m-example-01&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre>
+            <p>Resource acceptance is opt-in. Existing user/device token meanings, <code>did</code>, routes and refresh behavior remain unchanged. Effective machine authority is the intersection of approved permissions, current profile, resource opt-in and current eligibility. Ownership is not a token claim that resource servers may use to infer unrestricted user authority.</p>
+            <h2>6. Generic approval lifecycle (Phase 2)</h2>
+            <p>Approval is a mechanism for obtaining a human decision on an immutable request. It is independent of how the requester authenticated and independent of the channel through which the human receives the prompt. Machine enrollment may eventually reuse the engine internally without changing its public API. Existing browser approval is the first decision channel; the mobile app is another.</p>
+            <p>The engine handles request persistence, authorized approver selection, delivery, expiration, decision verification, single completion, and audit. The consumer (enrollment, CIBA or grant service) interprets the decision and performs its own final authorization checks. Do not let an arbitrary client create a request of a privileged type or select an unrelated user as approver.</p>
+            <h3>Request types</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Type</th>
+                  <th>What is approved</th>
+                  <th>Completion</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>machine_enrollment</code></td>
+                  <td>Registration of key and scoped profile permissions</td>
+                  <td>Existing enrollment redemption</td>
+                </tr>
+                <tr>
+                  <td><code>user_authentication</code></td>
+                  <td>Login to a registered client under a specified context</td>
+                  <td>OAuth/OIDC token issuance</td>
+                </tr>
+                <tr>
+                  <td><code>resource_grant</code></td>
+                  <td>Temporary resource/action authority for an identified principal</td>
+                  <td>Grant issuance and token redemption</td>
+                </tr>
+                <tr>
+                  <td><code>admin_operation</code></td>
+                  <td>One specific privileged action, optionally resource-mediated</td>
+                  <td>Resource verifies grant and executes action</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>A request type is registered by trusted server code or operator configuration. Typed fields have validation, a canonical serialization and a trusted UI renderer; a requester-supplied reason is explanatory text, not authorization policy. Resource descriptors should contain stable identifiers and, where relevant, expected object versions/generations. A friendly path or label is not sufficient when objects can be renamed or replaced.</p>
+            <h3>Example request</h3>
+            <p>The public entry point for general resource requests is <code>POST /oidc/authorization_requests</code>. Other flows use their own standard or Phase 1 endpoints. The caller authenticates with its currently permitted credentials for the request API; the actor is derived from those credentials, not from a field supplied by the caller.</p>
+            <pre tabindex="0" class="chroma"><code class="language-http"><span class="line"><span class="cl"><span class="nf">POST</span> <span class="nn">/oidc/authorization_requests</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
+</span></span><span class="line"><span class="cl"><span class="n">Host</span><span class="o">:</span> <span class="l">auth.example.com</span>
+</span></span><span class="line"><span class="cl"><span class="n">Authorization</span><span class="o">:</span> <span class="l">Bearer &lt;request-api-token&gt;</span>
+</span></span><span class="line"><span class="cl"><span class="n">Idempotency-Key</span><span class="o">:</span> <span class="l">build-42-output-access</span>
+</span></span><span class="line"><span class="cl"><span class="n">Content-Type</span><span class="o">:</span> <span class="l">application/json</span>
+</span></span></code></pre>
+            <pre tabindex="0" class="chroma"><code class="language-json"><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;type&#34;</span><span class="p">:</span> <span class="s2">&#34;resource_grant&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;resource&#34;</span><span class="p">:</span> <span class="s2">&#34;https://files.example.com/api&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;authorization_details&#34;</span><span class="p">:</span> <span class="p">[</span>
+</span></span><span class="line"><span class="cl">    <span class="p">{</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;type&#34;</span><span class="p">:</span> <span class="s2">&#34;filesystem_access&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;root_id&#34;</span><span class="p">:</span> <span class="s2">&#34;root-projects&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;path&#34;</span><span class="p">:</span> <span class="s2">&#34;/outputs/build-42&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;actions&#34;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&#34;read&#34;</span><span class="p">,</span> <span class="s2">&#34;write&#34;</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">  <span class="p">],</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;duration_seconds&#34;</span><span class="p">:</span> <span class="mi">900</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;reason&#34;</span><span class="p">:</span> <span class="s2">&#34;Write build artifacts&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;context&#34;</span><span class="p">:</span> <span class="p">{</span><span class="nt">&#34;task_id&#34;</span><span class="p">:</span> <span class="s2">&#34;build-42&#34;</span><span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre>
+            <p><code>authorization_details</code> follows the structured authorization model of RFC 9396; the <code>filesystem_access</code> type and request endpoint are proposed ID extensions, not standardized by that RFC. Resource ownership and allowed scope are determined server-side. The server validates the requested detail schema, rejects unknown fields for the registered type, checks current request eligibility and calculates the eligible approvers. A request for expanded authority is itself a controlled operation with per-principal and per-approver rate limits.</p>
+            <p>Response (202 if pending, 201 if immediately authorized):</p>
+            <pre tabindex="0" class="chroma"><code class="language-json"><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;id&#34;</span><span class="p">:</span> <span class="s2">&#34;ar_01&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;state&#34;</span><span class="p">:</span> <span class="s2">&#34;pending&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;revision&#34;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;expires_in&#34;</span><span class="p">:</span> <span class="mi">300</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;interval&#34;</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;binding_message&#34;</span><span class="p">:</span> <span class="s2">&#34;274 816&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre>
+            <p>Request ID is opaque and not a secret or credential. Only the requester, eligible approvers, authorized service consumer and authorized administrators can see the appropriate fields. The optional server-generated binding message appears on the initiating client and the trusted device; high-risk requests can require number matching or entry from the initiating device. Rate-limit guesses. The approval page must show issuer, verified requester, actual resource, requested actions/duration and any decision constraints. Do not infer authorization from notification content or user presence alone.</p>
+            <h3>State model</h3>
+            <pre><code class="language-mermaid">stateDiagram-v2
+    [*] --&gt; pending
+    pending --&gt; approved: eligible decision / auto-policy
+    pending --&gt; denied: decision / policy
+    pending --&gt; expired: deadline
+    pending --&gt; cancelled: requester / operator
+    approved --&gt; completed: final authorization + redemption
+    approved --&gt; expired: unused past deadline
+    approved --&gt; cancelled: policy changed / requester cancelled
+    completed --&gt; [*]
+    denied --&gt; [*]
+    expired --&gt; [*]
+    cancelled --&gt; [*]
+</code></pre>
+            <p>Request validity, redemption validity and the resulting grant's lifetime are separate clocks. Suggested defaults: 5-minute request lifetime, 60-second challenge lifetime, 5-minute redemption window capped by the request deadline, 15-minute maximum interactive grant unless policy specifies otherwise. A grant can expire or be revoked independently after completion; the approval history does not change retroactively.</p>
+            <p>All transitions use transactional compare-and-set. An approved request is not an access token. Completion must recheck principal status, approver authority, current policy and resource constraints. Approved details cannot expand beyond the request; a narrowed approval is persisted and included in the decision proof. The first valid terminal decision wins in v1 (multi-party quorum is deferred). Retries of the same action return the already recorded outcome, without producing additional grants or extending deadlines. A reused idempotency key with a different payload fails.</p>
+            <h3>Requester and approver API</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Method and path</th>
+                  <th>Role / effect</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>POST /oidc/authorization_requests</code></td>
+                  <td>Authorized requester; create grant request</td>
+                </tr>
+                <tr>
+                  <td><code>GET /oidc/authorization_requests/{id}</code></td>
+                  <td>Requester or authorized participant; state and permitted details</td>
+                </tr>
+                <tr>
+                  <td><code>POST /oidc/authorization_requests/{id}/cancel</code></td>
+                  <td>Requester/operator; cancel an unused request</td>
+                </tr>
+                <tr>
+                  <td><code>GET /account/api/approvals</code></td>
+                  <td>User; list eligible pending/history requests</td>
+                </tr>
+                <tr>
+                  <td><code>GET /account/api/approvals/events</code></td>
+                  <td>User; event stream / resnapshot</td>
+                </tr>
+                <tr>
+                  <td><code>GET /account/api/approvals/{id}</code></td>
+                  <td>Eligible approver; trusted normalized display data</td>
+                </tr>
+                <tr>
+                  <td><code>POST /account/api/approvals/{id}/challenge</code></td>
+                  <td>Eligible approver; fresh device-bound decision challenge</td>
+                </tr>
+                <tr>
+                  <td><code>POST /account/api/approvals/{id}/decision</code></td>
+                  <td>Eligible approver; signed mobile or authenticated browser decision</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>All extension endpoints use HTTPS. Browser mutations use existing CSRF protections; native clients use audience-restricted access tokens and, for trusted decisions, a registered key. Return stable error codes <code>authorization_pending</code>, <code>access_denied</code>, <code>expired_request</code>, <code>conflict</code>, <code>invalid_proof</code>, <code>insufficient_scope</code>, <code>rate_limited</code>, <code>policy_changed</code>. Hide unauthorized object existence. A notification or event signals a state change; authoritative state comes from the API. Polling uses server-provided minimum intervals; SSE reconnects use opaque cursors and consistent snapshots.</p>
+            <h2>7. Trusted mobile devices (Phase 3)</h2>
+            <p>The mobile application is a trusted human interface, not a machine master key. Native OIDC login authenticates the user initially. A separate enrollment ceremony associates a key with the user and grants it approval capabilities. Device trust is per issuer; the app can connect to multiple grids/issuers without merging their trust domains.</p>
+            <h3>Enrollment</h3>
+            <ol>
+              <li>User signs into the app via OIDC and PKCE.</li>
+              <li>App generates a fresh approval key in the platform keystore. Prefer nonexportable keys with OS-mediated user verification; support ES256 for platform hardware keystores, independently of Phase 1 Ed25519 machines.</li>
+              <li>ID issues a one-time registration challenge bound to the session, issuer, key and requested trust capabilities. App proves possession and identifies its key by RFC 7638 thumbprint.</li>
+              <li>Require fresh high-assurance user authentication using the existing account/passkey channel, or an already trusted authenticator with explicit policy permission to add another. Do not allow a stolen bearer session to enroll an authenticator silently.</li>
+              <li>Persist authenticator ID, user ID, public key, capabilities, verification assurance, device label, registration/last-use times and revocation status. Register optional notification subscription separately.</li>
+            </ol>
+            <p>The first authenticator bootstrap relies on Hanko account authentication; losing the last phone must not permanently lock the user out. Recovery uses a deliberately configured account recovery procedure or existing passkey, with explicit alerts and audit. An ordinary app login or push-token possession alone cannot recover trusted-device authority. Revoking an authenticator disables it for future decisions; revoke any associated native session separately or as part of the lost-device action. Decide policy for already-issued grants explicitly; default lost-device response revokes outstanding grants approved by the device pending review.</p>
+            <h3>Signed decisions</h3>
+            <p>An approval signature must cover the action, not merely prove that the phone is online. Proposed wire profile: compact JWS with <code>typ: wanix-approval+jwt</code>, registered authenticator <code>kid</code> and allowlisted signature algorithm. Server sends the exact challenge-bound decision data to be signed; the device displays the normalized immutable request, checks the hash/context against the display and signs only after the required user verification. Canonical request/decision encoding uses RFC 8785 JSON canonicalization, with a strict schema, no duplicate keys and bounded sizes. Hashes use SHA-256 encoded as base64url.</p>
+            <p>Illustrative signed payload:</p>
+            <pre tabindex="0" class="chroma"><code class="language-json"><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;iss&#34;</span><span class="p">:</span> <span class="s2">&#34;authenticator:phone_01&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;aud&#34;</span><span class="p">:</span> <span class="s2">&#34;https://auth.example.com/account/api/approvals/ar_01/decision&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;sub&#34;</span><span class="p">:</span> <span class="s2">&#34;user_01&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;request_id&#34;</span><span class="p">:</span> <span class="s2">&#34;ar_01&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;request_revision&#34;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;request_hash&#34;</span><span class="p">:</span> <span class="s2">&#34;&lt;hash of immutable request&gt;&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;decision&#34;</span><span class="p">:</span> <span class="s2">&#34;approve&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;decision_hash&#34;</span><span class="p">:</span> <span class="s2">&#34;&lt;hash of exact approved details and duration&gt;&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;nonce&#34;</span><span class="p">:</span> <span class="s2">&#34;&lt;single-use server challenge&gt;&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;iat&#34;</span><span class="p">:</span> <span class="mi">1796032800</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;exp&#34;</span><span class="p">:</span> <span class="mi">1796032860</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;jti&#34;</span><span class="p">:</span> <span class="s2">&#34;&lt;random assertion id&gt;&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre>
+            <p>Verify exact issuer context, endpoint audience, authenticated user, registered key, active trust capabilities, eligible approver, request hash/revision, decision details, freshness and nonce consumption. Atomically commit the decision and consume the challenge. Require a fresh challenge after modifying approved scope or duration. A signature proves possession of a registered key, not necessarily that a biometric was used; claim verified-user assurance only where the registration and platform mechanism establish that property. Do not invent remote biometric attestation. Browser approvals use fresh account authentication and CSRF-protected confirmation rather than pretending to be signed mobile approvals.</p>
+            <h3>Device management API</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Method and path</th>
+                  <th>Semantics</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>POST /account/api/authenticators/challenge</code></td>
+                  <td>Begin elevated registration</td>
+                </tr>
+                <tr>
+                  <td><code>POST /account/api/authenticators</code></td>
+                  <td>Complete registration with proof</td>
+                </tr>
+                <tr>
+                  <td><code>GET /account/api/authenticators</code></td>
+                  <td>List own registered authenticators</td>
+                </tr>
+                <tr>
+                  <td><code>PATCH /account/api/authenticators/{id}</code></td>
+                  <td>Rename; no key replacement or expanded trust</td>
+                </tr>
+                <tr>
+                  <td><code>DELETE /account/api/authenticators/{id}</code></td>
+                  <td>Revoke, terminate subscriptions</td>
+                </tr>
+                <tr>
+                  <td><code>PUT /account/api/authenticators/{id}/notification</code></td>
+                  <td>Update a device-bound notification subscription</td>
+                </tr>
+                <tr>
+                  <td><code>DELETE /account/api/authenticators/{id}/notification</code></td>
+                  <td>Disable push without revoking trust</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>The app never receives another authenticator's private key. Registering a second authenticator, increasing capabilities, exporting recovery information and revoking other trusted devices may require fresh authentication under policy.</p>
+            <h2>8. Backchannel authentication and notifications (Phase 4)</h2>
+            <p>Use OpenID Connect CIBA for the use case where a registered client needs to authenticate a user through a separate device. Implement <strong>CIBA poll mode</strong> initially. The client authenticates to the backchannel endpoint, supplies a policy-allowed user hint and requested scopes, receives an <code>auth_req_id</code> and polls the standard token endpoint. The authorization server authenticates the user and obtains consent on the phone or browser, then issues ordinary user credentials for that client. Use the CIBA binding message where needed to correlate devices. Do not allow arbitrary unsolicited login prompts to any email address; enforce client eligibility, user relationship, consent, prompt quotas and anti-enumeration behavior.</p>
+            <pre><code class="language-mermaid">sequenceDiagram
+    participant C as Registered client
+    participant I as ID / OIDC provider
+    participant P as Trusted phone
+    C-&gt;&gt;I: Authenticated CIBA backchannel request
+    I--&gt;&gt;C: auth_req_id, expires_in, interval
+    I--&gt;&gt;P: Wake-up / in-app event
+    P-&gt;&gt;I: Fetch authenticated request details
+    P-&gt;&gt;P: Review + required user verification
+    P-&gt;&gt;I: Signed authentication/consent decision
+    C-&gt;&gt;I: Token request (CIBA grant + auth_req_id)
+    I--&gt;&gt;C: User ID/access token as authorized
+</code></pre>
+            <p>Advertise the standard backchannel endpoint and supported token delivery modes in OIDC metadata only once implemented. Support the standard <code>urn:openid:params:grant-type:ciba</code> token grant and specified errors/poll timing. CIBA requires a properly authenticated client; native public clients and unregistered agents should use existing device or authorization-code flows unless an appropriate confidential-client arrangement exists. The existing Phase 1 machine client profile is client-credentials-only; enabling CIBA for a client is a separate explicit permission, not implied by machine enrollment.</p>
+            <p>CIBA's poll/ping/push delivery modes refer to delivering the authentication result to the relying client; they are distinct from APNs/FCM notification delivery to the human's phone. Implementing phone notifications does not require CIBA Push Mode. Ping/push modes, pairwise subject handling and any additional CIBA profiles require separate conformance work before being advertised.</p>
+            <h3>Notification service</h3>
+            <p>The approval engine emits durable events after committing state. A worker dispatches notifications to a user's eligible registered devices, retries with deduplication and drops expired requests. When the app is open, an authenticated event stream can deliver the same event. The pending approval list remains authoritative if delivery fails.</p>
+            <pre tabindex="0" class="chroma"><code class="language-go"><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">Notification</span> <span class="kd">struct</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">SubscriptionID</span> <span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">EventID</span>        <span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">RequestID</span>      <span class="kt">string</span> <span class="c1">// optional opaque hint; no secret
+</span></span></span><span class="line"><span class="cl"><span class="c1"></span>    <span class="nx">ExpiresAt</span>      <span class="nx">time</span><span class="p">.</span><span class="nx">Time</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">Notifier</span> <span class="kd">interface</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Notify</span><span class="p">(</span><span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">Notification</span><span class="p">)</span> <span class="kt">error</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre>
+            <p>The notification carries no token, sensitive path, approval capability or private operation detail. The phone fetches details from the configured issuer after authenticating, never from an arbitrary URL in the notification. A lock-screen action may open the app but must not authorize a sensitive operation without the same verification as an in-app decision.</p>
+            <p>For native push, support APNs and FCM adapters. For the official app, a shared Wanix notification gateway may be required because the publisher controls app-specific platform credentials. A self-hosted issuer can opt into that delivery service using narrowly scoped gateway credentials; it sends only routing metadata and opaque event identifiers. The gateway cannot approve requests, authenticate users or mint ID tokens. Alternatively a self-hosted operator can use their own compatible app/push credentials, or disable push and use foreground polling/events. APNs/FCM are external dependencies for background delivery, not for self-hosted authorization itself.</p>
+            <h2>9. Delegated authority and scoped grants (Phase 5)</h2>
+            <p>The central distinction is between authentication (who is acting), approval (whether a particular human has agreed) and authorization (what the actor may actually do). A grant is an issuer-maintained record of authorization with a bounded lifetime. A token is the presentation credential for exercising all or a subset of that grant. Neither a positive approval response nor knowledge of a grant ID is itself a credential.</p>
+            <p>The general grant mechanism is useful for agents, temporary administrative access, just-in-time permissions and service-to-service delegation. It should not require an OIDC login on behalf of the human approving the grant.</p>
+            <h3>Grant contents</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>Field</th>
+                  <th>Purpose</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>id</code></td>
+                  <td>Stable opaque grant identifier</td>
+                </tr>
+                <tr>
+                  <td><code>issuer</code></td>
+                  <td>Identity authority issuing the grant</td>
+                </tr>
+                <tr>
+                  <td><code>subject</code></td>
+                  <td>Principal permitted to exercise it</td>
+                </tr>
+                <tr>
+                  <td><code>client_id</code></td>
+                  <td>Client allowed to obtain tokens from the grant</td>
+                </tr>
+                <tr>
+                  <td><code>authorizer</code></td>
+                  <td>Human or policy that authorized it; audit metadata, not an impersonation identity</td>
+                </tr>
+                <tr>
+                  <td><code>resource</code></td>
+                  <td>Exactly one registered resource audience</td>
+                </tr>
+                <tr>
+                  <td><code>authorization_details</code></td>
+                  <td>Resource-specific actions, identifiers and constraints</td>
+                </tr>
+                <tr>
+                  <td><code>created_at</code>, <code>not_before</code>, <code>expires_at</code></td>
+                  <td>Absolute bounds</td>
+                </tr>
+                <tr>
+                  <td><code>approval_id</code></td>
+                  <td>Originating approval request, if any</td>
+                </tr>
+                <tr>
+                  <td><code>policy_revision</code></td>
+                  <td>Policy revision at issuance</td>
+                </tr>
+                <tr>
+                  <td><code>binding</code></td>
+                  <td>Required proof-of-possession key or authenticated session, if configured</td>
+                </tr>
+                <tr>
+                  <td><code>revoked_at</code></td>
+                  <td>Terminal revocation time, if revoked</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>A machine's subject remains <code>machine:&lt;uuid&gt;</code> when a human grants it authority. A user or ordinary OAuth application can request its own temporary grant as well, subject to the same eligibility checks. The authorizer is recorded internally; resource tokens should not expose the authorizer's identity unless needed and explicitly allowed. Grants issued to a user through a particular OAuth client cannot be silently reused by another client.</p>
+            <p>For example, a build agent can be permitted to write exactly one output directory for 15 minutes. It cannot write a sibling directory, access a different root or renew that permission indefinitely. The resource server must implement those distinctions; ID cannot guarantee path confinement by signing a token containing a string.</p>
+            <h3>Policy</h3>
+            <p>A resource registers its audience, allowed authorization detail types, allowed requesters, approver resolution rule, maximum duration, and enforcement capabilities. A small policy interface returns one of three outcomes:</p>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">allow        grant within calculated constraints, without a prompt
+</span></span><span class="line"><span class="cl">deny         fail closed with a bounded reason
+</span></span><span class="line"><span class="cl">approval     require a decision from an eligible user or role
+</span></span></code></pre>
+            <p>The absence of a rule means deny. A requester cannot nominate an arbitrary approver or choose its own assurance level. An approver may narrow, not enlarge, the permitted request. A positive approval does not override a resource's current policy or ownership. Automatic grants use the same durable records and audit trail as human-approved grants.</p>
+            <pre tabindex="0" class="chroma"><code class="language-yaml"><span class="line"><span class="cl"><span class="c"># Illustrative configuration; extension schema is not frozen.</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w"></span><span class="nt">resources</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span>- <span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l">project-files</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">audience</span><span class="p">:</span><span class="w"> </span><span class="l">https://files.example.com/api</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">authorization_types</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="l">filesystem_access]</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">grant_policy</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">requester_profiles</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="l">build-agent]</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">max_duration</span><span class="p">:</span><span class="w"> </span><span class="l">15m</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">approver</span><span class="p">:</span><span class="w"> </span><span class="l">resource_owner</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l">approval</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">require_user_verification</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">require_sender_constraint</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w">
+</span></span></span></code></pre>
+            <p><code>resource_owner</code> is a trusted resource-defined relationship, not a caller-provided user ID. A resource may offer a trusted authorization callback or register ownership metadata. Fail closed if the relation cannot be established. An arbitrary HTTP URL in a request is not a valid policy callback or audience. Restrict callback destinations to configured resources.</p>
+            <p>Avoid introducing a policy DSL in v1. Start with declarative eligibility, resource-specific validation, maximum lifetimes and explicit allow/deny/approval rules. An embeddable interface permits more sophisticated policy later. Resource policies such as namespace export restrictions remain in the resource server even when ID supplies the credential.</p>
+            <h3>Grant redemption</h3>
+            <p>Use a proposed narrowly defined OAuth extension grant at the existing token endpoint:</p>
+            <pre tabindex="0" class="chroma"><code class="language-http"><span class="line"><span class="cl"><span class="nf">POST</span> <span class="nn">/oidc/token</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span>
+</span></span><span class="line"><span class="cl"><span class="n">Host</span><span class="o">:</span> <span class="l">auth.example.com</span>
+</span></span><span class="line"><span class="cl"><span class="n">Content-Type</span><span class="o">:</span> <span class="l">application/x-www-form-urlencoded</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"> grant_type=urn:wanix:id:grant-type:authorization-request
+</span></span><span class="line"><span class="cl"> &amp;authorization_request_id=ar_01
+</span></span><span class="line"><span class="cl"> &amp;client_id=machine%3A...
+</span></span><span class="line"><span class="cl"> &amp;client_assertion_type=urn%3Aietf%3Aparams%3Aoauth%3Aclient-assertion-type%3Ajwt-bearer
+</span></span><span class="line"><span class="cl"> &amp;client_assertion=&lt;fresh signed assertion&gt;
+</span></span><span class="line"><span class="cl"> &amp;resource=https%3A%2F%2Ffiles.example.com%2Fapi
+</span></span></code></pre>
+            <p>Whitespace is illustrative only. This grant type is a proposal, not an existing OAuth standard. Use a registered, stable URI identifier before freezing v1. An existing authenticated user client needs equivalent binding to the initiating client and user session; public clients use an authenticated request session plus a proof-of-possession mechanism where supported. Do not accept an authorization request ID as a bearer code. Phase 5 extends the permitted grants for a machine client only when explicitly configured; Phase 1 behavior remains unchanged by default.</p>
+            <p>Upon successful redemption, atomically complete the request and create the grant exactly once. Issue a token whose effective permissions are bounded by the approved grant, client eligibility and live resource policy. A dropped response must be safely recoverable by the same authenticated requester within the redemption window, without creating another grant or extending the original expiry. Repeated token issuance is allowed only while the resulting grant is active and the client proves the same authorized identity/binding.</p>
+            <p>For subsequent tokens, accept the grant identifier in a separate documented extension parameter/grant flow (working proposal: <code>grant_type=urn:wanix:id:grant-type:resource-grant&amp;grant_id=g_01</code>). No refresh token is necessary for machines. Reject scope or detail expansion, audience substitution, expired grants, unauthorized clients, and requests that fail proof requirements. Where a user needs ordinary long-term delegation, use a separate explicit OAuth consent/refresh grant rather than disguising it as a renewable temporary approval.</p>
+            <h3>Example access token</h3>
+            <pre tabindex="0" class="chroma"><code class="language-json"><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;iss&#34;</span><span class="p">:</span> <span class="s2">&#34;https://auth.example.com/oidc&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;sub&#34;</span><span class="p">:</span> <span class="s2">&#34;machine:018f0a00-0000-7000-8000-000000000001&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;client_id&#34;</span><span class="p">:</span> <span class="s2">&#34;machine:018f0a00-0000-7000-8000-000000000001&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;principal_type&#34;</span><span class="p">:</span> <span class="s2">&#34;machine&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;aud&#34;</span><span class="p">:</span> <span class="s2">&#34;https://files.example.com/api&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;scope&#34;</span><span class="p">:</span> <span class="s2">&#34;files:temporary&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;grant_id&#34;</span><span class="p">:</span> <span class="s2">&#34;g_01&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;authorization_details&#34;</span><span class="p">:</span> <span class="p">[</span>
+</span></span><span class="line"><span class="cl">    <span class="p">{</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;type&#34;</span><span class="p">:</span> <span class="s2">&#34;filesystem_access&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;root_id&#34;</span><span class="p">:</span> <span class="s2">&#34;root-projects&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;path&#34;</span><span class="p">:</span> <span class="s2">&#34;/outputs/build-42&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;actions&#34;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&#34;read&#34;</span><span class="p">,</span> <span class="s2">&#34;write&#34;</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">  <span class="p">],</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;iat&#34;</span><span class="p">:</span> <span class="mi">1796032800</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;exp&#34;</span><span class="p">:</span> <span class="mi">1796033100</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;jti&#34;</span><span class="p">:</span> <span class="s2">&#34;at-example-01&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;cnf&#34;</span><span class="p">:</span> <span class="p">{</span><span class="nt">&#34;jkt&#34;</span><span class="p">:</span> <span class="s2">&#34;&lt;proof key thumbprint&gt;&#34;</span><span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre>
+            <p>A grant-aware resource must require and interpret the structured details; <code>files:temporary</code> is not a substitute for the constraints. Use a distinct scope or token profile so legacy scope-only validators cannot accidentally grant unrestricted access. Token expiry is at most the earlier of the normal token TTL and grant expiration. Credential renewal cannot extend the grant. The JWT access token uses the issuer's access token profile; the <code>grant_id</code> and registered authorization detail types are ID extensions. The <code>cnf.jkt</code> claim is included when using DPoP sender-constrained tokens; omit it for a configured bearer-only resource.</p>
+            <p>For HTTP APIs, prefer RFC 9449 DPoP as a standardized proof-of-possession option. Resource servers must implement DPoP verification, not merely check that a <code>cnf</code> field exists. For 9P and other raw streams, define a separate authenticated attachment or channel-binding mechanism; DPoP's HTTP proof format does not automatically secure raw 9P. A gateway can enforce DPoP at HTTP/WebSocket establishment and bind the resulting principal to that connection, with explicit session-expiry and revocation semantics. The exact WebSocket/browser-compatible credential presentation mechanism remains a protocol decision.</p>
+            <p>Token exchange (RFC 8693) is a possible later interoperability feature for explicitly delegated or impersonated subject/actor relationships. Do not implement arbitrary exchange of a user token for machine authority, or machine authority for a user token. The initial resource grant design has no need for impersonation.</p>
+            <h2>10. Resource server contract and revocation</h2>
+            <p>ID is a credential authority. A protected resource is the final enforcement point. Link's discovery or admission permission does not establish filesystem authorization; Run's executor access does not automatically authorize every namespace export; a dotfs root grant does not authorize other roots even if the content cache contains identical bytes.</p>
+            <pre><code class="language-mermaid">sequenceDiagram
+    participant C as Client / agent
+    participant I as ID
+    participant R as Resource server
+    participant P as Human approver
+    C-&gt;&gt;R: Request operation with existing identity
+    R--&gt;&gt;C: approval_required (required audience/details)
+    C-&gt;&gt;I: Request scoped authority
+    I--&gt;&gt;P: Pending approval
+    P-&gt;&gt;I: Verified decision
+    C-&gt;&gt;I: Redeem approved request
+    I--&gt;&gt;C: Resource-scoped access token
+    C-&gt;&gt;R: Retry with token and proof, if required
+    R-&gt;&gt;R: Verify claims and current operation policy
+    R--&gt;&gt;C: Authorized result
+</code></pre>
+            <p>This interaction is illustrative; a service may create an approval request on the caller's behalf using an explicitly authorized, authenticated service interface. It must not impersonate the caller or redirect arbitrary credentials to a client-specified issuer. An <code>approval_required</code> response carries normalized requirements or a reference to an existing request, not an instruction to execute an untrusted URL. Bind approval to immutable operation details where a single administrative action is being approved; the resource performs its own idempotency and state-version checks at execution. ID does not provide exactly-once resource side effects.</p>
+            <h3>Token validation</h3>
+            <p>Each resource independently configures trusted issuers, its exact audience, accepted principal types, access token profiles and supported authorization detail schemas. Reject unknown issuer/algorithm, invalid signature, wrong audience, expired/not-yet-valid token, wrong token type, unauthorized client type, unknown required detail type, and missing proof. Do not trust a token-supplied JWKS URL or accept an ID token as an API access token. Use cached issuer keys with controlled refresh and an explicit freshness policy. Compare issuer-qualified subjects rather than unqualified IDs. Validate claims and current access policy on every relevant operation or enforce equivalent session-scoped authority.</p>
+            <p>Expose a typed principal to application code:</p>
+            <pre tabindex="0" class="chroma"><code class="language-go"><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">Principal</span> <span class="kd">struct</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Issuer</span>    <span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Subject</span>   <span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Type</span>      <span class="kt">string</span> <span class="c1">// user, machine; explicitly recognized values
+</span></span></span><span class="line"><span class="cl"><span class="c1"></span>    <span class="nx">ClientID</span>  <span class="kt">string</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">Authority</span> <span class="kd">struct</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Principal</span> <span class="nx">Principal</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Audience</span>  <span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Scopes</span>    <span class="p">[]</span><span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Details</span>   <span class="p">[]</span><span class="nx">json</span><span class="p">.</span><span class="nx">RawMessage</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">GrantID</span>   <span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">ExpiresAt</span> <span class="nx">time</span><span class="p">.</span><span class="nx">Time</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">Verifier</span> <span class="kd">interface</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Verify</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">presentation</span> <span class="nx">Presentation</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">        <span class="nx">audience</span> <span class="kt">string</span><span class="p">)</span> <span class="p">(</span><span class="nx">Authority</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre>
+            <p><code>Presentation</code> includes the access token and any required HTTP/channel proof. Verification must not accept caller-supplied identity claims as proof. The resource's operation authorization is separate from the verifier. For example, a filesystem validates the canonical target object and allowed operation under its own semantics, including symlink traversal, rename, directory enumeration, open fids and writes. A path prefix check on raw input is not sufficient.</p>
+            <h3>Introspection and events</h3>
+            <p>Continue to use the existing authenticated <code>/oidc/introspect</code> resource API, extending its response with machine/grant authority fields only for opted-in resources. Return <code>active:false</code> for revoked, expired, policy-invalid or wrong-audience credentials. Authentication failures for the resource itself remain protocol errors. A bearer token must not be introspectable by unrelated resources.</p>
+            <p>Phase 1 defines <code>/oidc/revocations?kind=machine&amp;since=&lt;cursor&gt;</code> and preserves existing default device semantics. Extend to grant revocations with <code>kind=grant</code>, and, as needed, a versioned policy-invalidation event feed. Events must be durable, ordered within their cursor domain, audience-filtered and resumable. Retain historical audience associations for objects that have been removed so prior sessions can still be closed. If a cursor is too old, require a resnapshot/revalidation rather than silently skipping events.</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Event</th>
+                  <th>Enforcement</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>User/device session revoked</td>
+                  <td>Reject that session's refresh/access authority according to policy; close affected connections</td>
+                </tr>
+                <tr>
+                  <td>Machine revoked</td>
+                  <td>Reject new machine tokens and all machine grant redemptions; invalidate prior tokens and sessions</td>
+                </tr>
+                <tr>
+                  <td>Grant revoked</td>
+                  <td>Reject token issuance; close matching sessions on observing revocation</td>
+                </tr>
+                <tr>
+                  <td>Grant/token expires</td>
+                  <td>Reject further operations; terminate or reauthorize active session at deadline</td>
+                </tr>
+                <tr>
+                  <td>Authenticator revoked</td>
+                  <td>Reject new decisions signed by that key; apply configured lost-device grant/session policy</td>
+                </tr>
+                <tr>
+                  <td>Resource policy or ownership changes</td>
+                  <td>Recheck effective authority, invalidate affected grants/sessions</td>
+                </tr>
+                <tr>
+                  <td>ID unavailable</td>
+                  <td>No new authority issued; existing verification permitted only within configured bounds</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>Long-lived connections are not exempt from expiration. Hankoid's existing user-device gateway behavior can remain compatible where configured, but machine and temporary-grant sessions must not outlive their authorized deadline. Maintain an active-session index by issuer, subject, client, grant and resource; revoke selectively. Reauthentication must repeat resource policy and proof checks, not merely extend a timer.</p>
+            <h3>Availability and freshness</h3>
+            <p>Offline JWT verification bounds exposure by token expiry but cannot discover a newly revoked grant. High-risk resources require online introspection at admission and bounded revalidation. Preserve Phase 1's suggested maximum five-second policy revalidation interval and 15-second failure grace for machine sessions, never beyond token expiry. Other resource profiles may choose stricter or explicit bounded offline behavior. If authorization state becomes stale beyond the allowed budget, fail closed for new operations and terminate affected active sessions. Do not promise immediate revocation across a network partition.</p>
+            <h2>11. Credential broker and client interfaces</h2>
+            <p>A factotum-inspired local broker is a useful complement to ID. It owns machine keys, user refresh credentials, token caches and grant request state; other local programs obtain scoped access through it. It can run independently of Hyper9 or be exposed through a restricted namespace service. ID itself remains an ordinary HTTP/OIDC authority.</p>
+            <pre tabindex="0" class="chroma"><code class="language-go"><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">TokenRequest</span> <span class="kd">struct</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Audience</span> <span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Scopes</span>   <span class="p">[]</span><span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">GrantID</span>  <span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Details</span>  <span class="p">[]</span><span class="nx">json</span><span class="p">.</span><span class="nx">RawMessage</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">CredentialSource</span> <span class="kd">interface</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Token</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">req</span> <span class="nx">TokenRequest</span><span class="p">)</span> <span class="p">(</span><span class="nx">AccessToken</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">ApprovalClient</span> <span class="kd">interface</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Request</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">req</span> <span class="nx">AuthorizationRequest</span><span class="p">)</span> <span class="p">(</span><span class="nx">RequestHandle</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Status</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">id</span> <span class="kt">string</span><span class="p">)</span> <span class="p">(</span><span class="nx">RequestStatus</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Wait</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">id</span> <span class="kt">string</span><span class="p">)</span> <span class="p">(</span><span class="nx">RequestStatus</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Cancel</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">id</span> <span class="kt">string</span><span class="p">)</span> <span class="kt">error</span>
+</span></span><span class="line"><span class="cl">    <span class="nf">Redeem</span><span class="p">(</span><span class="nx">ctx</span> <span class="nx">context</span><span class="p">.</span><span class="nx">Context</span><span class="p">,</span> <span class="nx">id</span> <span class="kt">string</span><span class="p">)</span> <span class="p">(</span><span class="nx">Grant</span><span class="p">,</span> <span class="nx">AccessToken</span><span class="p">,</span> <span class="kt">error</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">AccessToken</span> <span class="kd">struct</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Value</span>     <span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">Type</span>      <span class="kt">string</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">ExpiresAt</span> <span class="nx">time</span><span class="p">.</span><span class="nx">Time</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span></code></pre>
+            <p>The token source is configured for one explicit identity or credential alias. It does not implicitly fall back from a machine identity to a human identity. A local broker authenticates its callers using OS identity, authenticated IPC or a namespace-scoped attachment; callers cannot nominate a more privileged identity without corresponding local authority. The broker's own request permissions and resource grants may be narrower than the enrolled client's maximum. Prefer broker-mediated signing or request execution for untrusted processes rather than exporting a reusable key or broad bearer credential. If returning a bearer token is necessary, restrict audience, details and duration to the actual caller's grant. Sender-constrained tokens require a usable proof signer or a mediated request interface; returning the token without a signer is insufficient.</p>
+            <p>Use OS-protected key storage when feasible, with restricted-file fallback for headless systems. Protect the local credential store from unrelated users and tasks, keep secrets out of environment variables, argv, status files and logs, and avoid exposing a broker API that signs arbitrary attacker-chosen bytes. Bind signing operations to a defined protocol, audience and authorized request context. Serialize refresh rotation across local processes, cache by issuer/client/subject/audience/scopes/details/binding, and invalidate on revocation or local unlink.</p>
+            <p>A possible Hyper9 exposure is <code>/auth</code> (or an existing H9 credential interface if available). A mounted broker endpoint supplies restricted credential operations to a task. No synthetic filesystem is mandated by ID and no separate namespace protocol is introduced. The native broker and CLI should be usable on a system with no 9P implementation.</p>
+            <h2>12. Mobile and desktop administration</h2>
+            <p>The mobile app is primarily a trust console, not a full distributed desktop. Its essential views are identity/account context, pending approvals, trusted devices, machine enrollments, grants and activity. Grid-specific node status and publications come from Link APIs, not from an ID-maintained duplicate of the registry. A machine can have several Link nodes or no Link node; recent token issuance does not prove a node is online.</p>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">Wanix
+</span></span><span class="line"><span class="cl">  Personal Grid                  Switch grid / issuer
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">  Approvals                       1 pending
+</span></span><span class="line"><span class="cl">    build-agent · Write build artifacts
+</span></span><span class="line"><span class="cl">    /outputs/build-42 · 15 minutes
+</span></span><span class="line"><span class="cl">    Confirm code 274 816           [Review]
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">  Nodes                           via Link
+</span></span><span class="line"><span class="cl">    laptop       online
+</span></span><span class="line"><span class="cl">    build1       online
+</span></span><span class="line"><span class="cl">    home         offline
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">  Security                        via ID
+</span></span><span class="line"><span class="cl">    Trusted devices               2
+</span></span><span class="line"><span class="cl">    Enrolled machines             4
+</span></span><span class="line"><span class="cl">    Active grants                 3
+</span></span><span class="line"><span class="cl">    Recent activity
+</span></span></code></pre>
+            <p>The review screen displays the real requester, verified issuer, target resource, actions, time bound and any code to match. Offer deny prominently; allow scope/duration narrowing where the resource type supports it. Never make approval the default action on opening a prompt. Require user verification according to policy, show the completed decision, and indicate when the request is stale or was already decided elsewhere. Push is optional; the foreground event stream and manual refresh are sufficient for the initial version.</p>
+            <p>The desktop app is a thin native configuration layer around the local services. It manages login, credential alias selection, machine linking/unlinking, service lifecycle and local host permission boundaries. Local host filesystem access must still be granted by the OS or privileged host broker; an ID grant alone cannot bypass native sandbox policy. The desktop app can show an approval code or direct the user to the mobile app, but it should never store a mobile approval private key on behalf of the phone.</p>
+            <p>The account/admin API is generic to Hankoid. Extend the existing management UI and Phase 1 machine endpoints; add authenticated grant list/revoke, approval history and filtered activity APIs. Proposed endpoints:</p>
+            <pre tabindex="0" class="chroma"><code class="language-text"><span class="line"><span class="cl">GET    /account/api/machines                 # Phase 1
+</span></span><span class="line"><span class="cl">GET    /account/api/authenticators            # Phase 3
+</span></span><span class="line"><span class="cl">GET    /account/api/approvals                 # Phase 2
+</span></span><span class="line"><span class="cl">GET    /account/api/grants                    # Phase 5
+</span></span><span class="line"><span class="cl">GET    /account/api/grants/{id}
+</span></span><span class="line"><span class="cl">DELETE /account/api/grants/{id}
+</span></span><span class="line"><span class="cl">GET    /account/api/activity                 # Phase 6
+</span></span></code></pre>
+            <p>Admin equivalents require an explicit administrative permission and tenant/organization checks, not mere possession of a user session. A grant may be visible to the beneficiary, authorized approver and appropriate administrator, with field-level redaction. Only authorized participants may revoke it, as defined by resource policy. List APIs use pagination, stable IDs, filtering and opaque event cursors. Restrict activity retention and exports; audit metadata can itself be sensitive. Mobile UI work can proceed against mocked APIs before native trusted-device support is complete.</p>
+            <h2>13. Standalone use and Grid integration</h2>
+            <h3>Standalone</h3>
+            <p>ID can be useful for any self-hosted application or internal service that needs passkey login, machine authentication, delegated authority and a human-in-the-loop approval channel. Examples include a CLI with device login, a build worker with a machine key, a backup agent requesting access to a remote store, and an admin action that requires phone confirmation. A deployment can use only ordinary OIDC and Phase 1 machines, or add approval and grant features without running a Grid.</p>
+            <pre tabindex="0" class="chroma"><code class="language-sh"><span class="line"><span class="cl"><span class="c1"># Illustrative integrated CLI aliases; Hankoid&#39;s existing CLI remains.</span>
+</span></span><span class="line"><span class="cl">wanix id login --issuer https://auth.example.com/oidc
+</span></span><span class="line"><span class="cl">wanix id machine enroll --profile build-agent --name worker1
+</span></span><span class="line"><span class="cl">wanix id machines
+</span></span><span class="line"><span class="cl">wanix id approvals
+</span></span><span class="line"><span class="cl">wanix id request --resource https://files.example.com/api <span class="se">\
+</span></span></span><span class="line"><span class="cl"><span class="se"></span>  --details write-output.json --duration 15m <span class="se">\
+</span></span></span><span class="line"><span class="cl"><span class="se"></span>  --reason <span class="s1">&#39;Write build artifacts&#39;</span>
+</span></span><span class="line"><span class="cl">wanix id grants
+</span></span><span class="line"><span class="cl">wanix id revoke grant:g_01
+</span></span></code></pre>
+            <p>The request command returns an ID and can wait for a decision. Explicit token output is an advanced CLI mode; default behavior should keep secrets in the broker. Administrative CLI commands authenticate as the user or appropriately authorized admin principal. Commands are proposed UX, not declarations of existing executable flags.</p>
+            <h3>Wanix Link</h3>
+            <p>Link validates a registry-audience token from ID to authenticate a node's machine or authorized user session. Link owns its registry node ID, transport-key challenge, presence generation, service authorization and peer connection tickets. The machine key proves identity to ID; the transport key proves connectivity identity to Link. The registry establishes the verified binding. Do not use a Link address or ticket as an ID access token or vice versa.</p>
+            <p>A Link connection may require a temporary grant to a specific node/service or publication action. ID supplies scoped authorization when configured; Link checks target IDs, policy and current generation before minting its own connection ticket. Relay admission and public HTTP gateway authority are distinct audiences/roles. A publicly published service need not expose ID or grant access to private Grid resources. Revoking a machine invalidates associated Link authority, with closure and freshness behavior specified by Link.</p>
+            <h3>Wanix Run / Hyper9</h3>
+            <p>A Run manager obtains authorization for starting a task on an executor, and independently requests appropriate namespace exports and access to the resource paths the task needs. A remote executor may consume a namespace reference only if its authenticated attachment is allowed by the Hyper9 provider. Namespace references are not bearer tokens. A task should receive only task-scoped credentials or mediated broker operations, not the submitting user's entire refresh-token collection. Run placement scripts get restricted management visibility, not the ability to mint arbitrary grants. ID does not select nodes, start processes or manage namespace mounts.</p>
+            <h3>dotfs</h3>
+            <p>Register file service audiences and authorization detail types for read/write/delete or other supported operations. File/root IDs and canonical path semantics belong to dotfs. Use separate grants for owner-delegated cloud files, shared roots and temporary task output. A linked machine has no implicit read access to its owner's files. Apply revocation to live mounts and cached authorization, while recognizing that previously disclosed plaintext cannot be recalled. Synchronization and staged commits remain dotfs responsibilities. Owner delegation is a Phase 5 feature or an existing explicit user OAuth consent flow, not an implicit Phase 1 machine permission.</p>
+            <h3>Example: user-approved remote build</h3>
+            <pre><code class="language-mermaid">sequenceDiagram
+    participant A as Laptop / Run manager
+    participant L as Link registry
+    participant I as ID
+    participant P as Phone
+    participant B as Build executor
+    participant F as File provider
+    A-&gt;&gt;L: Discover build node using existing identity
+    A-&gt;&gt;I: Request executor admission if additional authority needed
+    I--&gt;&gt;P: Approval prompt
+    P-&gt;&gt;I: Signed decision
+    A-&gt;&gt;I: Redeem executor grant
+    A-&gt;&gt;L: Obtain service connection authority
+    A-&gt;&gt;B: Start task with authorized namespace reference
+    B-&gt;&gt;I: Request task-output authority as its own principal
+    I--&gt;&gt;P: Approval prompt if policy requires
+    P-&gt;&gt;I: Approve bounded write grant
+    B-&gt;&gt;I: Redeem grant
+    B-&gt;&gt;F: Authorized attachment / output write
+</code></pre>
+            <p>This example depicts distinct grants for distinct subjects and audiences; deployments can avoid prompting twice through preapproved narrow policy. Passing a request ID or namespace reference from the laptop to the server does not transfer the laptop's identity. A server may need to use a task-specific delegated principal or scoped broker instead of its machine-wide authority; task identity and secure delegation to individual executions are a later integration design.</p>
+            <h2>14. Persistence, events and deployment</h2>
+            <p>Use the existing Hankoid PostgreSQL schema, migrations, transactions and account integration. The Phase 1 specification defines detailed machine/enrollment/replay tables; do not duplicate Hanko users or change its schema. Later tables are logical proposals and may be represented differently as long as the stated uniqueness, transitions, audience separation and retention properties hold.</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Logical table</th>
+                  <th>Essential fields / constraints</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Machines, permissions, enrollments</td>
+                  <td>Existing Phase 1 schema; unique immutable identity/key history, approved permission pairs</td>
+                </tr>
+                <tr>
+                  <td>Authorization requests</td>
+                  <td>ID, type, requester/client/session binding, canonical payload and hash, state, revision, expiry, idempotency key</td>
+                </tr>
+                <tr>
+                  <td>Approver assignments</td>
+                  <td>Request ID, eligible identity/role or trusted policy reference; recheck at decision and redemption</td>
+                </tr>
+                <tr>
+                  <td>Decisions</td>
+                  <td>Request ID, actor, authenticator, exact approved details/hash, signature/proof metadata, time; at most one accepted decision per request</td>
+                </tr>
+                <tr>
+                  <td>Authenticators</td>
+                  <td>ID, owner, public key/thumbprint, trust capabilities, assurance, device label, revoked time</td>
+                </tr>
+                <tr>
+                  <td>Challenges / replay records</td>
+                  <td>Purpose, bound subject/key/request, nonce hash, expiry, consumed time; atomic uniqueness</td>
+                </tr>
+                <tr>
+                  <td>Notification subscriptions</td>
+                  <td>Authenticator ID, provider, protected routing token, status; no approval secrets</td>
+                </tr>
+                <tr>
+                  <td>Grants</td>
+                  <td>Subject/client, audience, details, binding, authorization source, lifetime, revoked time</td>
+                </tr>
+                <tr>
+                  <td>Revocation events</td>
+                  <td>Durable monotonic cursor, affected subject/grant/resource, time, type; historical audience association</td>
+                </tr>
+                <tr>
+                  <td>Audit / outbox</td>
+                  <td>Event ID, actor, target, result, correlation ID, time; transactional publication</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>Persist security-sensitive mutations and their audit/revocation events in one transaction. Notification delivery is asynchronous and retryable; it must not roll back an already committed decision. Replay caches for assertions and challenges need consistent storage across server processes and restarts, not just in-memory maps. Store secrets only where necessary; hash opaque codes/nonce secrets, encrypt sensitive refresh/notification data at rest, and restrict audit access. Do not retain raw signed proofs containing reusable credentials or log tokens, assertions, passwords or private keys.</p>
+            <p>The initial deployment is a single ID server with PostgreSQL and Hanko. The Grid appliance can package these components under H9 while maintaining protected key/storage directories. Offer standalone embedding and ordinary HTTP deployments. A single database and issuer are accepted initial failure points. Back up the database, protected signing keys and configuration; restoring an old snapshot must not silently re-enable revoked credentials. Document recovery procedures, invalidate old sessions/epochs as necessary and rotate keys or re-enroll when recovery cannot establish trustworthy state.</p>
+            <p>Issuer keys should support planned rotation with overlapping JWKS publication long enough for valid previously issued tokens, and emergency retirement for compromise. The machine and trusted-device key lifecycle is separate. In-place machine key rotation is deferred from Phase 1; re-enroll and revoke. Trust-device replacement similarly requires an elevated enrollment ceremony. Hardware-backed keys and attestation are assurance options, not universal guarantees across runtimes.</p>
+            <h2>15. Implementation tracks and dependencies</h2>
+            <p>The phases are independently testable milestones, not a strict serial schedule. Agree on principal, request, decision, grant and resource verification contracts early. Phase 1 machine identity and Phase 2 approvals can proceed independently. Mobile teams can use mocks; resource enforcement work can begin with signed fixture tokens.</p>
+            <pre><code class="language-mermaid">flowchart TD
+    B[Existing Hankoid / Hanko] --&gt; P1[1. Machine identity]
+    B --&gt; P2[2. Generic approval lifecycle]
+    P2 --&gt; P3[3. Trusted authenticators]
+    P1 -. reusable key / replay patterns .-&gt; P3
+    P2 --&gt; P4[4. CIBA and notifications]
+    P3 --&gt; P4
+    P1 --&gt; P5[5. Grants and resource enforcement]
+    P2 --&gt; P5
+    P3 -. mobile decision assurance .-&gt; P5
+    P1 --&gt; P6[6. Integrated mobile administration]
+    P2 --&gt; P6
+    P3 --&gt; P6
+    P4 --&gt; P6
+    P5 --&gt; P6
+</code></pre>
+            <p>Phase 5 does not inherently require phone push or CIBA. Browser-approved grants can ship before Phase 3/4, provided the requested assurance policy allows them. The foreground mobile approval workflow can ship before push integration. Phase 3 needs the decision API and key registration machinery; its platform key algorithms need not be the same as Phase 1. CIBA is optional for generic grants. Phase 6 represents integrated UX, not a reason to delay earlier management endpoints.</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Track</th>
+                  <th>Deliverable</th>
+                  <th>Parallel strategy</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Machine enrollment</td>
+                  <td>Phase 1 endpoints, profile policy, key proof, token issuance</td>
+                  <td>Existing browser approval UI; exact Phase 1 contract</td>
+                </tr>
+                <tr>
+                  <td>Approval engine</td>
+                  <td>Request persistence, state machine, policy hooks, browser decision path</td>
+                  <td>Fake principals and resource schema</td>
+                </tr>
+                <tr>
+                  <td>Trusted devices</td>
+                  <td>Key registration, challenges, signed decisions, recovery/revocation</td>
+                  <td>Mock approval API; independent platform implementation</td>
+                </tr>
+                <tr>
+                  <td>Native client</td>
+                  <td>OIDC/PKCE login, secure local storage, device/approval views</td>
+                  <td>Contract fixtures and fake issuer</td>
+                </tr>
+                <tr>
+                  <td>Notifications / CIBA</td>
+                  <td>Delivery adapters, event stream, standard backchannel poll grant</td>
+                  <td>In-app events first; fake notifier</td>
+                </tr>
+                <tr>
+                  <td>Grants</td>
+                  <td>Detail schemas, grant redemption, token constraints and revocation</td>
+                  <td>Browser approval before trusted-device integration</td>
+                </tr>
+                <tr>
+                  <td>Resource SDK</td>
+                  <td>Token verification, introspection, active session expiry, event consumption</td>
+                  <td>Signed fixtures; fake issuer and policy events</td>
+                </tr>
+                <tr>
+                  <td>Credential broker</td>
+                  <td>CLI and key store, local IPC, credential/source interface</td>
+                  <td>Phase 1 machine tokens plus mock grants</td>
+                </tr>
+                <tr>
+                  <td>Admin UX</td>
+                  <td>Account/organization views, audit, revocation, mobile integration</td>
+                  <td>Per-phase APIs and fixtures</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>Suggested package boundaries inside Hankoid (not required repository paths): <code>oidc/machines</code>, <code>oidc/approvals</code>, <code>oidc/authenticators</code>, <code>oidc/grants</code>, <code>oidc/ciba</code>, <code>oidc/policy</code>, <code>notify</code>, <code>credhelper</code>, <code>resource</code>, <code>frontend</code> and shared conformance fixtures. Prefer extending existing packages rather than moving everything into a new framework. Link and Run should be able to integrate through a provider-neutral verification/credential interface; they need not import these packages.</p>
+            <h3>Milestones</h3>
+            <ol>
+              <li><strong>Machine identity:</strong> Enroll a headless client, restart it, obtain a resource-specific machine token and revoke it remotely. Use an ordinary test resource; no Grid dependency.</li>
+              <li><strong>Approvals:</strong> Demonstrate browser-approved and policy-denied generic requests, with transactional state and audit. No token authority implied until a consumer redeems the decision.</li>
+              <li><strong>Trusted phone:</strong> Native login, elevated authenticator enrollment, signed request-specific decision, lost-device revocation; foreground events without push.</li>
+              <li><strong>Backchannel authentication:</strong> CIBA poll conformance for explicitly registered confidential clients; background notification delivery when enabled.</li>
+              <li><strong>Delegated authority:</strong> Browser or phone grants for a machine/agent, temporary resource token issuance, scoped resource enforcement and active-session revocation.</li>
+              <li><strong>Administration:</strong> Coherent CLI, desktop and mobile experiences, recovery and auditable security history. Integrate Link's registry/publication views in the Grid app.</li>
+            </ol>
+            <h2>16. Security, conformance and acceptance tests</h2>
+            <p>The threat model includes malicious clients, stolen credentials, replay, approval phishing/fatigue, cross-tenant access, malicious or compromised notification services, untrusted tasks, resource-server outages and database restoration. ID is a high-value trust root. A compromised issuer signing key can undermine resource trust; a compromised resource server can disregard its own enforcement. The system does not protect already disclosed data from a malicious authorized executor or promise offline immediate revocation.</p>
+            <p>Default-deny policies, exact audience checks, replay protection, key separation, short-lived tokens, narrow resource grants, explicit user intent and bounded authorization freshness are core requirements. Never ask a human to approve an opaque request without showing the meaningful operation. Treat reason strings and display names as untrusted data; escape them in UI and limit length. Use request correlation IDs, not secrets, for diagnostics. Apply rate limits to enrollment, token issuance, request creation, approver prompts, challenge generation and poll operations. High-risk operations should require number matching or a deliberate foreground review and user verification; do not rely on notification acceptance alone.</p>
+            <table>
+              <thead>
+                <tr>
+                  <th>Test area</th>
+                  <th>Minimum cases</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Backward compatibility</td>
+                  <td>Existing Hanko/OIDC login, device flow, refresh rotation and user-device gateway behavior preserved; extensions disabled by default</td>
+                </tr>
+                <tr>
+                  <td>Machine enrollment</td>
+                  <td>Proof-bound redemption, subset approval, lost response retry, concurrent polls, quota, denied/expired codes, unknown profile, revoked key</td>
+                </tr>
+                <tr>
+                  <td>Client assertions</td>
+                  <td>Wrong key, issuer/client mismatch, audience mismatch, stale/future assertion, algorithm substitution, replay across replicas and restarts</td>
+                </tr>
+                <tr>
+                  <td>Principal separation</td>
+                  <td>Machine token cannot access userinfo, user-only routes or owner's resources without explicit authority; cross-issuer identity collision rejected</td>
+                </tr>
+                <tr>
+                  <td>Approval lifecycle</td>
+                  <td>Requester/approver authorization, immutable details, idempotency conflict, concurrent decisions, expiration/cancel/redeem race, policy change</td>
+                </tr>
+                <tr>
+                  <td>Trusted devices</td>
+                  <td>Bootstrap requires recent authentication; signature bound to exact request, scope, revision, issuer, endpoint and nonce; revoked device cannot decide</td>
+                </tr>
+                <tr>
+                  <td>Notification</td>
+                  <td>Duplicate, stale and forged wake-ups cannot authorize; app can recover pending requests without push; sensitive data not in notification</td>
+                </tr>
+                <tr>
+                  <td>CIBA</td>
+                  <td>Registered-client restrictions, valid user consent, binding message, polling interval/errors, client-bound auth_req_id and standard token result</td>
+                </tr>
+                <tr>
+                  <td>Grant scope</td>
+                  <td>Wrong subject, wrong client, wrong audience, unsupported details, path/object escape, expanded duration, policy shrink, duplicate redemption</td>
+                </tr>
+                <tr>
+                  <td>Proof of possession</td>
+                  <td>Bearer-only mode explicit; when required, missing or invalid proof, wrong confirmation key and proof replay rejected</td>
+                </tr>
+                <tr>
+                  <td>Resource sessions</td>
+                  <td>Expiry while connection open, machine/grant revoke, stale feed, policy invalidation, introspection failure, reconnect and reauthorization</td>
+                </tr>
+                <tr>
+                  <td>Administration</td>
+                  <td>Tenant/owner isolation, admin authorization, CSRF where applicable, audit redaction, lost-device recovery and revoke</td>
+                </tr>
+                <tr>
+                  <td>Persistence</td>
+                  <td>Atomic event/decision/grant mutation, replay protection after restart, backup/restore without unnoticed credential resurrection</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>Add cross-component conformance tests with a fake Link registry, a fake Run executor and a small file resource. None needs production H9 or Link to validate the ID protocol. Use shared positive and negative JWT/JWS fixtures, deterministic clock and replay tests, fake push delivery and explicit test resource policies. Validate the actual resource operation, not merely receipt of a token. Test that a build agent can write a permitted output but cannot read unrelated private files or keep writing after expiry.</p>
+            <h2>17. Architectural decisions and open questions</h2>
+            <h3>Established direction</h3>
+            <ul>
+              <li>Wanix ID is the generic identity and authorization component, built by extending Hankoid rather than inventing a second account system. It is independently useful and self-hostable.</li>
+              <li>Human accounts, machine principals, user device sessions, trusted authenticators and grants are distinct concepts. Machines and agents do not inherit user identities.</li>
+              <li>The phone is a human approval/administration interface, with push as optional notification delivery, not an authorization credential. A phone need not be a Grid node.</li>
+              <li>Identity issuance, network admission and resource enforcement are independent. Link, Run, Hyper9 and dotfs consume scoped authority through explicit contracts.</li>
+              <li>Phase 1 is a key-based, human-approved machine enrollment flow compatible with existing Hankoid device flow. The detailed Phase 1 document remains the implementation reference.</li>
+            </ul>
+            <h3>Proposed v1 choices</h3>
+            <ul>
+              <li>Generic approval engine with immutable typed requests, first eligible terminal decision, browser and signed-mobile channels, durable audit and bounded lifetimes.</li>
+              <li>Native OIDC/PKCE login plus separate trusted-device registration; ES256 for platform approval keys where useful, Ed25519 for Phase 1 machine enrollment.</li>
+              <li>CIBA poll mode for explicitly registered confidential clients; native push is independent and optional.</li>
+              <li>Structured resource grants inspired by RFC 9396; a narrow extension grant for redemption rather than implicit user impersonation.</li>
+              <li>Resource-local verification, audience-filtered revocation, active-session expiry and optional DPoP for HTTP; no assumption that HTTP proof directly maps to raw 9P.</li>
+              <li>Foreground app and static/fake credential integrations before shared push infrastructure; no required hosted Wanix dependency.</li>
+            </ul>
+            <h3>Remaining work before freezing the protocol</h3>
+            <ol>
+              <li>Audit the current Hankoid source for concrete endpoint/config/store compatibility, existing user/device claim semantics and reusable code paths. Reconcile Phase 1 profile and management API changes with implementation realities.</li>
+              <li>Finalize approval request, canonicalization and decision schemas, exact challenge/JWS profiles, assurance semantics and test vectors. Review with a security specialist before deploying trusted approvals.</li>
+              <li>Define trusted resource ownership/approver discovery and policy interfaces. Decide how a task-specific principal receives a grant without exposing broader executor authority.</li>
+              <li>Choose stable extension grant identifiers, replay and idempotency semantics, and whether existing OAuth authorization or token exchange standards can cover more of the redemption flow. Specify public-client request binding precisely.</li>
+              <li>Define DPoP and 9P/WebSocket credential presentation, channel binding, expiry and reauthentication; test with browser, native and headless clients.</li>
+              <li>Specify mobile authenticator bootstrap and recovery in the actual Hanko/passkey UX, including platform keystore assurance and lost-device grant policy. No universal remote biometric attestation is assumed.</li>
+              <li>Decide official mobile push delivery packaging, shared notification gateway trust/privacy, and self-hosted application distribution. Foreground approvals remain a baseline without hosted infrastructure.</li>
+              <li>Establish resource event cursor formats, invalidation coverage, key rotation/restore procedures, offline freshness profiles and operational defaults. Preserve existing device behavior while introducing stricter grant sessions.</li>
+              <li>Confirm the desired public naming and CLI aliases (Wanix ID versus Hankoid). No repository rename is assumed.</li>
+            </ol>
+            <h2>References and source notes</h2>
+            <p>Project source documents:</p>
+            <ul>
+              <li><code>hankoid-machine-identity.md</code> (November 30, 2026): detailed Phase 1 machine identity, key-based enrollment, token, management, persistence and acceptance contracts; primary reference for §5.</li>
+              <li><code>Linking self-hosted Wanix servers to wanix.io.md</code> (November 28, 2026): initial account linking, scoped file delegation, reverse tunnel and upstream OIDC concepts. Machine identity and ingress responsibilities have since been separated into ID and Link.</li>
+              <li><code>wanix-link.md</code> (November 30, 2026): registry, transport key binding, admission tickets, identity integration and revocation boundaries.</li>
+              <li><code>wanix-run.md</code> (November 30, 2026): executor and namespace references, placement, task authority and credential boundaries.</li>
+              <li>
+                <a href="https://github.com/progrium/hankoid">Hankoid</a>
+                , 
+                <a href="https://github.com/progrium/hankoid/blob/main/oidc/README.md">OIDC operator notes</a>
+                , 
+                <a href="https://github.com/progrium/hankoid/blob/main/oidc/PLAN.md">OIDC design notes</a>
+                , 
+                <a href="https://github.com/progrium/hankoid/blob/main/gateway/README.md">9P gateway</a>
+                . The earlier Phase 1 document records a documentation review; this synthesis is not a new repository audit.
+              </li>
+            </ul>
+            <p>Relevant standards:</p>
+            <ul>
+              <li>
+                <a href="https://openid.net/specs/openid-connect-core-1_0.html">OpenID Connect Core</a>
+                , 
+                <a href="https://openid.net/specs/openid-client-initiated-backchannel-authentication-core-1_0-final.html">CIBA Core 1.0</a>
+                .
+              </li>
+              <li>
+                <a href="https://www.rfc-editor.org/rfc/rfc6749">RFC 6749</a>
+                OAuth 2.0; 
+                <a href="https://www.rfc-editor.org/rfc/rfc9700">RFC 9700</a>
+                OAuth security best current practice; 
+                <a href="https://www.rfc-editor.org/rfc/rfc7636">RFC 7636</a>
+                PKCE; 
+                <a href="https://www.rfc-editor.org/rfc/rfc8252">RFC 8252</a>
+                native apps; 
+                <a href="https://www.rfc-editor.org/rfc/rfc8628">RFC 8628</a>
+                device authorization.
+              </li>
+              <li>
+                <a href="https://www.rfc-editor.org/rfc/rfc7523">RFC 7523</a>
+                JWT client authentication; 
+                <a href="https://www.rfc-editor.org/rfc/rfc7638">RFC 7638</a>
+                JWK thumbprints; 
+                <a href="https://www.rfc-editor.org/rfc/rfc8037">RFC 8037</a>
+                EdDSA; 
+                <a href="https://www.rfc-editor.org/rfc/rfc8785">RFC 8785</a>
+                JSON canonicalization.
+              </li>
+              <li>
+                <a href="https://www.rfc-editor.org/rfc/rfc8707">RFC 8707</a>
+                resource indicators; 
+                <a href="https://www.rfc-editor.org/rfc/rfc9068">RFC 9068</a>
+                JWT access tokens; 
+                <a href="https://www.rfc-editor.org/rfc/rfc9396">RFC 9396</a>
+                rich authorization requests; 
+                <a href="https://www.rfc-editor.org/rfc/rfc9449">RFC 9449</a>
+                DPoP; 
+                <a href="https://www.rfc-editor.org/rfc/rfc8693">RFC 8693</a>
+                token exchange.
+              </li>
+              <li>
+                <a href="https://www.rfc-editor.org/rfc/rfc7662">RFC 7662</a>
+                token introspection; 
+                <a href="https://www.rfc-editor.org/rfc/rfc7009">RFC 7009</a>
+                token revocation.
+              </li>
+            </ul>
+            <p>CIBA, rich authorization requests and DPoP were checked against their published specifications when preparing this draft. Machine enrollment, generic approvals, mobile decision signatures, resource-grant redemption and revocation extensions in this document are proposed application contracts, not standards-defined APIs. Production security review and interoperability testing remain required.</p>
+          </div>
+          <div class="doc-foot meta"><span>linked from: <a href="/docs/wanix/grid">doc 2026-11-30</a></span></div>
+        </article>
+      </main>
+      <footer class="foot">
+        <span>
+          [ 
+          <a href="/docs/wanix/id.txt" title="this page as plain text">txt</a>
+          · <a href="/feeds" title="feeds">rss</a> · 
+          <a href="https://github.com/progrium/progrium.xyz/blob/main/docs/wanix/id.md" title="this page&#39;s source on GitHub">edit</a>
+          ]
+        </span>
+        <span class="elsewhere">
+          <a href="/newsletter"><strong>newsletter</strong></a><a href="https://github.com/progrium">github</a><a href="https://mas.to/@progrium">mastodon</a>
+          <a href="https://bsky.app/profile/progrium.bsky.social">bsky</a>
+          <a href="https://x.com/progrium">x</a>
+        </span>
+        <span class="tended">
+          <span class="keys">
+            <button type="button" class="key small" id="modekey" aria-label="switch between light and dark">◐ <span class="mk-l">dark</span></button>
+            <button type="button" class="key small" id="bootkey" title="boot 9/ux: browse this site as files (reload to exit)">🖥️ boot 9/ux</button>
+          </span>
+          <span>
+            last tended 2026-12-01 ·
+            <span class="built">
+              built with 
+              <a href="https://progrium.github.io/taragen/">taragen</a>
+            </span>
+          </span>
+        </span>
+      </footer>
+    </div>
+  </body>
+</html>
