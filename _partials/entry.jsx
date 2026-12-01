@@ -43,7 +43,7 @@
     <article class="e e-log">
       {meta(null)}
       <div class="e-body">
-        {p.title && <h3>{p.emoji && <span class="emoji" aria-hidden="true">{p.emoji}</span>}<a href={p.path}>{p.title}</a></h3>}
+        {p.title && <h3>{p.emoji && <span class="emoji" aria-hidden="true">{p.emoji}</span>}{p.emoji && " "}<a href={p.path}>{p.title}</a></h3>}
         {full || more <= 0 ? raw(p.body) : raw(paras[0])}
         {!full && more > 0 && <a class="cont" href={p.path}>continue ({more} more ¶)</a>}
       </div>

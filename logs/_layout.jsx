@@ -9,7 +9,7 @@
         <time datetime={page.date}>{page.date}</time> · {kind}
         {page.tags?.length > 0 && <> · <span class="tags">{page.tags.map(t => <a href={`/tags/${t}`}>{t}</a>)}</span></>}
       </div>
-      {kind === "log" && page.title && <h1 class="log-h">{page.emoji && <span class="emoji" aria-hidden="true">{page.emoji}</span>}{page.title}</h1>}
+      {kind === "log" && page.title && <h1 class="log-h">{page.emoji && <span class="emoji" aria-hidden="true">{page.emoji}</span>}{page.emoji && " "}{page.title}</h1>}
       {kind !== "log" && <h1 class="link-h">{page.emoji && <span class="emoji" aria-hidden="true">{page.emoji}</span>}{page.emoji && " "}<a href={page.link}>{page.title || page.link} ↗</a>{" "}<span class="src">{domain(page.link)}</span></h1>}
       {kind === "video" && partial("_partials/youtube", youtubeID(page.link), page.title || "")}
       <div class="e-body">{content}</div>
