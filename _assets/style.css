@@ -173,6 +173,10 @@ h1 .emoji, h3 .emoji { margin-right: .2em; text-decoration: none; }
 .excerpts .e-log .e-body, .excerpts .e-link .e-body { font-size: 16.5px; }
 .e-link h3, .e-log h3 { font-size: 17.5px; font-weight: 600; line-height: 1.4; }
 .e-log h3 { margin-bottom: .35em; }
+/* links (external posts, releases, videos) sit a step smaller than logs so they read as asides */
+.e-link .e-body { font-size: 16px; }
+.excerpts .e-link .e-body { font-size: 15px; }
+.e-link h3 { font-size: 16px; }
 .e-log h3 a { text-decoration: none; }
 .e-log h3 a:hover { text-decoration: underline; }
 .src { font-size: 12.5px; color: var(--soft); font-weight: 400; margin-left: .4em; }
