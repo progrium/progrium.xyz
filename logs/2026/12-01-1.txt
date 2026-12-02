@@ -4,4 +4,4 @@
 A hardening release for minipg, PostgreSQL as a single executable you use like SQLite. After a security review and testing on Linux, macOS and Windows, image downloads are now verified, layer extraction and client auth are stricter, and hosts without a hypervisor fall back to hyper9's emulator.
 
 -- 
-https://progrium.xyz/logs/2026/12-01
+https://progrium.xyz/logs/2026/12-01-1

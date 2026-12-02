@@ -1,2 +1,5 @@
 # Old /blog URLs. /blog itself, the posts, and the feed get theirs from articles/_defaults.jsx.
 /blog/archive   /articles
+
+# Same-day log filenames got suffixes.
+/logs/2026/12-01   /logs/2026/12-01-1
