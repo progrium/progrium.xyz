@@ -178,6 +178,18 @@ h1 .emoji, h3 .emoji { margin-right: .2em; text-decoration: none; }
 .excerpts .e-link .e-body { font-size: 15px; }
 .e-link h3 { font-size: 16px; }
 .e-log h3 a { text-decoration: none; }
+/* long logs carry markdown headings, lists and quotes; give them the article rhythm */
+.e-body > * + * { margin-top: .75em; }
+.e-body > h2, .e-body > h3, .e-body > h4 { font-size: 1em; font-weight: 700; line-height: 1.3; margin: 1.4em 0 0; }
+.e-body > h2 { font-size: 1.05em; }
+/* on a log's own page the headings can step up, since nothing else on the page is a title */
+.logpost .e-body > h2 { font-size: 1.4em; font-weight: 720; letter-spacing: -.01em; line-height: 1.25; margin-top: 1.6em; }
+.logpost .e-body > h3 { font-size: 1.17em; }
+.logpost .e-body > h4 { font-size: 1.05em; }
+.e-body ul, .e-body ol { margin-bottom: 0; padding-left: 1.3em; }
+.e-body > ul, .e-body > ol { margin-top: .75em; }
+.e-body li + li { margin-top: .3em; }
+.e-body blockquote { border-left: 2px solid var(--ink); padding-left: 16px; color: var(--dim); }
 .e-log h3 a:hover { text-decoration: underline; }
 .src { font-size: 12.5px; color: var(--soft); font-weight: 400; margin-left: .4em; }
 .cont { display: inline-block; margin-top: 4px; font-size: 13px; color: var(--soft); }
@@ -305,7 +317,8 @@ iframe.vid { border: 0; cursor: auto; }
 .prevnext a:hover { text-decoration: underline; }
 .prevnext .next { grid-column: 2; text-align: right; align-items: flex-end; }
 .prevnext .pn-k { color: var(--soft); font-size: 12px; }
-.logpost .e-body p { font-size: 1.12em; line-height: 1.55; }
+.logpost .e-body p, .logpost .e-body > ul, .logpost .e-body > ol { font-size: 1.12em; line-height: 1.55; }
+.logpost .e-body li p { font-size: 1em; }
 .logpost .byline { margin-bottom: 18px; }
 .logpost .log-h { margin-bottom: 22px; }
 
