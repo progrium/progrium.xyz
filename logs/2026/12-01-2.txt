@@ -1,7 +1,7 @@
 🖥️ Telecons devlog: actually using it
 2026-12-01 · log
 
-Today I made a bunch of progress testing and refining a project called Telecons, as in "teleconsole." The idea is to build a hybrid of Parsec and Moonlight: low-latency, high-resolution screen streaming, but as a small, simple core instead of a proprietary product or a bloated open source one.
+Today I made a bunch of progress testing and refining a project called Telecons, as in "teleconsole." The idea is to build a hybrid of [Parsec](https://parsec.app/) and [Moonlight](https://moonlight-stream.org/): low-latency, high-resolution screen streaming, but as a small, simple core instead of a proprietary product or a bloated open source one.
 
 This was supposed to be a little update. But it's very easy for me to end up explaining everything to get you up to date, so it's now much more than that. It's still not coherent enough to be a full article, so call it a long devlog.
 
@@ -9,13 +9,13 @@ This was supposed to be a little update. But it's very easy for me to end up exp
 
 **Parsec** is sort of the gold standard in low-latency cloud game streaming. It's been tuned to work well over the internet, and they wrote about it a fair amount, so it's well documented. For the longest time they only had a Windows host, but they've since gotten a Mac host and are one of the better Mac screen sharing technologies. Unfortunately, they were bought by Unity. The product is still available standalone, but who knows for how long.
 
-**Moonlight** came out of NVIDIA's thin-client devices. I think they were called NVIDIA Shield, and they stopped making them. The protocol became very popular for local screen sharing, specifically for games. There's an open source host for the Moonlight protocol called Sunshine, and there are Moonlight clients on lots of platforms. Moonlight is geared towards local area networks.
+**Moonlight** came out of NVIDIA's thin-client devices. I think they were called NVIDIA Shield, and they stopped making them. The protocol became very popular for local screen sharing, specifically for games. There's an open source host for the Moonlight protocol called [Sunshine](https://github.com/LizardByte/Sunshine), and there are Moonlight clients on lots of platforms. Moonlight is geared towards local area networks.
 
 **Stadia**, if you remember it, was another approach to cloud streaming. They had a special gamepad that connected directly to the internet to cut out as many hops as possible for input. It failed as a project and a product.
 
 **Steam** has Steam Link and Remote Play. It's the same technology across devices running Steam, but you have to tie into their game services to use it.
 
-There's a handful of stuff that falls in between. Most recently I saw **Selkies**, which I think is tied specifically to Wayland and streams to the browser.
+There's a handful of stuff that falls in between. Most recently I saw **[Selkies](https://github.com/selkies-project/selkies)**, which I think is tied specifically to Wayland and streams to the browser.
 
 All of these take different approaches to networking and to getting low-latency, high-resolution video, which still seems somewhat unreal.
 
@@ -72,7 +72,7 @@ The other thing I like is that it's a little easier to use, in theory. You're no
 
 I've been working a lot with [tailcat](https://tailscale.com/blog/tailcat), which Tailscale released as "Tailscale without Tailscale." It uses their infrastructure to do peer-to-peer WireGuard, then runs a userspace network stack on top of that. So you get full network semantics, which can be useful.
 
-The alternative is Iroh. If I remember right, it started as an IPFS offshoot or pivot. It's interesting because it's more about streams than files or block stores. That makes sense to me, because the internet is all about pipes and distributed systems and message passing.
+The alternative is [Iroh](https://www.iroh.computer/). If I remember right, it started as an IPFS offshoot or pivot. It's interesting because it's more about streams than files or block stores. That makes sense to me, because the internet is all about pipes and distributed systems and message passing.
 
 Iroh is great because it's really simple. It takes QUIC, which is a great multiplexing, bidirectional reimplementation of TCP over UDP with a lot of properties I love, and adds NAT traversal and peer rendezvous. So you get peer-to-peer QUIC connections. That's basically all Iroh is, though they have a bunch of other technologies around it. And depending on how deep you go into the QUIC implementation, it's a fully customizable TCP-like stack where you can tune all the parameters for different use cases.
 
@@ -108,7 +108,7 @@ I'm on a Wi-Fi network and it's really good. If there are no network hiccups, it
 
 ### Streaming Madhouse
 
-Later on I wanted to play around with streaming my friend's game Madhouse, which is a GameMaker game. He uses Parsec or Steam's Remote Play when he does playtests.
+Later on I wanted to play around with streaming my friend's game [Madhouse](https://store.steampowered.com/app/3727130/MADHOUSE/), which is a GameMaker game. He uses Parsec or Steam's Remote Play when he does playtests.
 
 But wouldn't it be great to have your own streaming tech that could do things those can't, like let people play your game from a browser? It's really a multiplayer game, and the quicker you can get someone into a multiplayer experience with you, the better. If you own the game and want to play with friends, you could just send them a link, like Jackbox. Except it's a cool local multiplayer action game. I've been trying to get closer to that, and I pushed on it tonight.
 
@@ -122,7 +122,7 @@ I wanted to see what it would be like over the internet, not just locally, so I 
 
 Unfortunately, the Madhouse build that works on my Mac under CrossOver does not work on an actual Windows machine. Maybe it's because Steam isn't installed, or more likely because the machine doesn't have a GPU.
 
-So I tested with another GameMaker game: the original Spelunky Classic, by Derek Yu, another friend of mine who uses GameMaker. It runs on Windows, and it plays surprisingly well for a server in Ohio when I'm in Texas.
+So I tested with another GameMaker game: the original [Spelunky Classic](https://spelunkyworld.com/original.html), by Derek Yu, another friend of mine who uses GameMaker. It runs on Windows, and it plays surprisingly well for a server in Ohio when I'm in Texas.
 
 ## Why this matters
 
@@ -138,7 +138,7 @@ This is relevant to the Wanix project in two ways.
 
 First, it's very compelling to have a high-quality remote console as part of your system substrate. You can access any of your machines from any of your machines, and have it be ergonomic and high quality.
 
-Second, there's the Hyper9 core primitive. If it had something like this built in, anything you run in Hyper9 could easily be used remotely. Not just terminals, and not just Plan 9's drawterm, which is great but has the same limitations as remote desktop and VNC. It isn't made for games and the full modern computing experience. Built into Hyper9, this could replace devdraw and drawterm to some degree.
+Second, there's the [Hyper9](https://github.com/progrium/hyper9) core primitive. If it had something like this built in, anything you run in Hyper9 could easily be used remotely. Not just terminals, and not just Plan 9's drawterm, which is great but has the same limitations as remote desktop and VNC. It isn't made for games and the full modern computing experience. Built into Hyper9, this could replace devdraw and drawterm to some degree.
 
 That's a big part of why I'm exploring it. It's another one of these projects that felt impossible or overwhelming, that I was still attracted to. I've put effort into it before, but it was too much for one person, or at least for me. AI, love it or hate it, is making this stuff possible and letting me explore and build better versions of this technology.
 
