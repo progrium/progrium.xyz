@@ -1,0 +1,7 @@
+🧊 This 3D Software Started A New Way of 3D Modeling
+2026-12-02 · video · https://www.youtube.com/watch?v=VhH-gK9Ibmo
+
+A look at [MagicaCSG](https://ephtracy.github.io/), a free modeler that skips polygons and builds shapes from signed distance fields with its own unconventional renderer, and how other 3D tools are starting to adopt SDF.
+
+-- 
+https://progrium.xyz/logs/2026/12-02-2
