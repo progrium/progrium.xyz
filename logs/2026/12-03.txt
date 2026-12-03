@@ -1,0 +1,7 @@
+📦 slim9: 9front's commands as one busybox-style binary
+2026-12-03 · link · https://github.com/progrium/slim9
+
+slim9 compiles 44 of 9front's own commands, unmodified, into one statically linked multi-call binary that picks the command from the name it runs as. That's rc, the file and text tools, tar and gzip, and the namespace tools in about 800 KB instead of 3.5 MB. It builds inside h9 with 9front's compilers, ships as a slim root tree for 386, amd64, and arm64, and is now h9's built-in root.
+
+-- 
+https://progrium.xyz/logs/2026/12-03
