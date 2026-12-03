@@ -1,0 +1,7 @@
+🛠️ gvx: gVisor everywhere, running Linux binaries on Windows and macOS
+2026-12-02 · link · https://github.com/gfire-sigs/gvx
+
+gvx ports gVisor's user-space Linux kernel to Windows and macOS, running Linux binaries and OCI images in one unprivileged process with no Linux VM. Syscalls go to the gVisor Sentry, driven by the native hypervisor API or a binary translation fallback. It's very early.
+
+-- 
+https://progrium.xyz/logs/2026/12-02
