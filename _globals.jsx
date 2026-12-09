@@ -57,10 +57,13 @@ today = () => new Date().toISOString().slice(0, 10);
 // ---------- entries ----------
 // What kind of thing a page is. Articles live in /articles, docs in /docs.
 // In /logs, an entry with a `link` is a share; everything else is a log.
+// `podcast: true` makes an entry a podcast episode: it shows its YouTube
+// link like a video, with the transcript as its body.
 kindOf = (p) => {
   if (p.path.startsWith("/articles/")) return "article";
   if (p.path.startsWith("/docs/")) return "doc";
   if (p.path.startsWith("/logs/")) {
+    if (p.podcast) return "podcast";
     if (p.link) return youtubeID(p.link) ? "video" : "link";
     return "log";
   }
@@ -69,7 +72,7 @@ kindOf = (p) => {
 // Generated pages carry a params object. (Real pages from pages() currently
 // expose params as a function, so `!p.params` alone doesn't work.)
 isGenerated = (p) => !!p.params && typeof p.params === "object";
-isEntry = (p) => !isGenerated(p) && !p.isDir && !!p.date && !p.contentType && ["article", "log", "link", "video", "doc"].includes(kindOf(p));
+isEntry = (p) => !isGenerated(p) && !p.isDir && !!p.date && !p.contentType && ["article", "log", "link", "video", "podcast", "doc"].includes(kindOf(p));
 // Globals run in their own VM without pages(), so callers pass the listing in:
 // entries(pages({ path: [...] }))
 entries = (list) => list.filter(isEntry).reverse();

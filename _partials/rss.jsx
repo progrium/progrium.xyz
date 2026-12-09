@@ -10,7 +10,7 @@
     {list.slice(0, 50).map(p => {
       const kind = kindOf(p);
       const url = `${page.siteURL}${p.path}`;
-      const body = (kind === "link" || kind === "video") ? `<p><a href="${p.link}">${p.title || p.link}</a></p>${p.body}` : p.body;
+      const body = (kind === "link" || kind === "video" || kind === "podcast") ? `<p><a href="${p.link}">${p.title || p.link}</a></p>${p.body}` : p.body;
       return (
         <item>
           <title>{kind === "article" || kind === "doc" ? p.title : emojiTitle(p, p.title ? `${p.title} ↗` : entryTitle(p))}</title>

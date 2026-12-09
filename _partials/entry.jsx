@@ -22,7 +22,7 @@
     </article>
   );
 
-  if (kind === "link" || kind === "video") {
+  if (kind === "link" || kind === "video" || kind === "podcast") {
     const yt = youtubeID(p.link);
     return (
       <article class={`e e-link e-${kind}`}>
@@ -30,8 +30,9 @@
         <div class="e-body">
           <h3>{p.emoji && <span class="emoji" aria-hidden="true">{p.emoji}</span>}{p.emoji && " "}<a href={p.link}>{p.title || p.link} ↗</a>{" "}<span class="src">{domain(p.link)}</span></h3>
           {yt && partial("_partials/youtube", yt, p.title || "")}
-          {raw(p.body)}
-          {!full && <a class="cont" href={p.path}>permalink</a>}
+          {kind === "podcast"
+            ? <a class="cont" href={p.path}>read the transcript</a>
+            : <>{raw(p.body)}{!full && <a class="cont" href={p.path}>permalink</a>}</>}
         </div>
       </article>
     );

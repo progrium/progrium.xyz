@@ -4,7 +4,7 @@ data({ scale: 1 });
 () => {
   const W = 1200, H = 630, X = 80;
   const kind = kindOf(page);
-  const isLog = kind === "log" || kind === "link" || kind === "video";
+  const isLog = kind === "log" || kind === "link" || kind === "video" || kind === "podcast";
   const meta = ["progrium.xyz", kind !== "page" ? kind : null, page.date].filter(Boolean).join(" · ");
   const glider = (
     <svg x={W - X - 78} y="472" width="78" height="78" viewBox="8 8 124 124" stroke="#111" fill="#111">

@@ -11,7 +11,7 @@
       </div>
       {kind === "log" && page.title && <h1 class="log-h">{page.emoji && <span class="emoji" aria-hidden="true">{page.emoji}</span>}{page.emoji && " "}{page.title}</h1>}
       {kind !== "log" && <h1 class="link-h">{page.emoji && <span class="emoji" aria-hidden="true">{page.emoji}</span>}{page.emoji && " "}<a href={page.link}>{page.title || page.link} ↗</a>{" "}<span class="src">{domain(page.link)}</span></h1>}
-      {kind === "video" && partial("_partials/youtube", youtubeID(page.link), page.title || "")}
+      {(kind === "video" || kind === "podcast") && partial("_partials/youtube", youtubeID(page.link), page.title || "")}
       <div class="e-body">{content}</div>
       {partial("_partials/replyrow", <a class="backlinks" href={`/logs/${ym.slice(0, 4)}/${ym.slice(5, 7)}`}>all of {monthName(ym.slice(5, 7))} {ym.slice(0, 4)}</a>)}
       {partial("_partials/prevnext", list, "More logs")}
