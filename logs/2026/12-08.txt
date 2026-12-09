@@ -1,23 +1,1039 @@
 🎙️ Dan Fessler on bespoke tools, agentic node graphs, and scaling care
-2026-12-08 · video · https://www.youtube.com/watch?v=SkRd0X1CwIc
+2026-12-08 · podcast · https://www.youtube.com/watch?v=SkRd0X1CwIc
 
-Matt Diebolt and I started recording conversations with people about how they actually use AI. We're not talking about the discourse. We want the real workflows, anywhere on the spectrum from never touched it to four maxed-out Claude subscriptions running around the clock. It moves so fast that whatever anyone is doing today will be different next month, so these are meant as snapshots in time.
+**Jeff Lindsay** (00:00)
 
-Our first guest is Dan Fessler, an artist turned engineer we know from the Hacker Dojo and SuperHappyDevHouse days. He recently made a splash with Trellis, a fractal window manager for macOS. People who make tools are my favorite people, and Dan showed us a lot of tools.
+Matt, if you were to start this podcast, how would it go?
 
-A few things that stuck with me:
+**Matt Diebolt** (00:05)
 
-**Agentic bootstrapping.** Dan started a game with nothing but an embedded agent chat and the ability to hot reload its own environment. Everything else, like the inspector, the room editor, and in-context drawing, got added when he needed it. It doesn't look like yet another Unity clone because it was only ever built for what he needed. His takeaway is that software, or at least its components, may not be as shareable as we assumed. That's okay, and this idea is very much my jam.
+I think I'd say, hey, we were doing this podcast to try and capture, moments in time in AI development and where people are in the spectrum of haven't ever used it to five maxed out Claude subscriptions and just understanding what people are actually doing with AI. Today we're excited to talk to Dan Fessler, who is an artist, a programmer, creative person. I have a bunch of his material right here that I can share.
 
-**Nodalus.** This is a node graph tool with no predefined nodes. The agent writes each node, and some nodes are agents themselves. He walked through a 2.5D art pipeline built from nodes he asked for as he went: isometric grids fed to image generation as context, self-critique loops, a node for painting part masks, depth estimation, and a little box-modeling node. Then he showed the same tool running a PR through a panel of specialist reviewers, with a graph that can be called as a skill from any repo. It's a very general tool used for very bespoke work. He also realized that nodes can be MCP tools. He made a node for himself to paint segments, then handed an agent the same tools in a loop to check its own work.
+**Dan Fessler** (00:27)
 
-**Domain expertise still matters.** If you know the vocabulary of a field, you can vibe code things that someone without it can't. AI can switch your brain off or teach it, and the difference is just what you ask of it.
+Oh wow, you even prepared.
 
-**Care is what doesn't scale.** Dan's coworker maxes out four subscriptions while Dan can barely get through one, and he doesn't understand how you do that without losing the parts you care about. AI lets you make decisions without caring about them, which is the new failure mode. He also found that his fear of Trellis being cloned overnight was unfounded, because the refining part still takes time and care.
+**Jeff Lindsay** (00:29)
 
-We also talked about Roblox dogfooding its own engine for its front end, everyone there building their own agentic harnesses, the bottleneck of reviewing AI-written code, voice-driven agents, and the HDA ("human direction and accountability") mark I've been putting on AI-assisted docs, which I borrowed from the PGA mark in film producer credits. Dan's take was that the label matters less than some signal that care went into the thing.
+He's got tabs open.
 
-Big thanks to Dan. We'd love to do this again.
+**Matt Diebolt** (00:29)
+
+This is Dan's personal website. So yep, so you can see, a bunch of samples of his work and art he's done in the past, this got... Oh yeah, this is Jeff's roommate, was involved in this game too, yeah.
+
+**Dan Fessler** (00:41)
+
+Right? Spunk and Moxie. And I that name will always haunt me.
+
+**Matt Diebolt** (00:45)
+
+And this is this is one of the things that I remembered most about you. I think you gave a talk somewhere at, Hacker Dojo, something like this about this technique. And you had written about it, in I think, yeah, here. And here you have a lot of thought leadership around this index painting technique. Just I don't know, this is something that really stuck with me so many years ago, 10 years ago, 15, whatever, about how technically you approached all of your creative endeavors and I thought this was I was just I mean like this is just mind melting to me. But it's super interesting.
+
+**Dan Fessler** (01:14)
+
+I love that math diagram. Sometimes when you're just writing math it just looks beautiful. It's like I gotta find an excuse to put it on the blog post. But yeah, you're right.
+
+**Matt Diebolt** (01:24)
+
+And most recently Dan, released this thing, Trellis window manager, this fractal window manager got a lot of play on social media and this idea that you can rearrange your windows into kind of recursive fractal arrangements and then view them zooming to each of these different levels.
+
+**Dan Fessler** (01:43)
+
+So yeah, the release of Trellis actually happened in three phases. One was the demo video that was just a concept. It was just a concept video where I mocked up an operating system in the web. And just kind of yeah
+
+**Jeff Lindsay** (01:58)
+
+I remember that, yeah.
+
+**Dan Fessler** (01:59)
+
+I just I had this idea in my head for a long time. I finally decided to do it, and AI lets you explore crazy ideas like that super easy. And that video went pretty viral and which was kind of cool, but also kind of scary at the same time because on one hand it's like people are validating your idea, saying how cool it is. They're gonna where can I download this? And I didn't have a good answer for them. But it was like that would in the past be a really good problem to have. It's like you've already validated your idea. Now you know what you're gonna build is gonna have some degree of success. But in the age of AI, it's terrifying because any you've also validated it for anyone else with a Claude subscription.
+
+So I was rushing after that initial demo took off to put something together that I can actually sell. So as a middle ground, what I did is I took what I did for the web, like that demo, and then I turned it into a UI framework that anybody can use for their web apps. And there's a bunch of people using that already, which is kind of fun. But then I also that was like my, source available approach. And then I also re-implemented it as a true window manager for Mac. And yeah, it also went viral. I re-recorded that video, that same concept, demonstration, but for the real thing. And it went even more viral than the first one. So it was kinda fun.
+
+**Jeff Lindsay** (03:21)
+
+Do you download it in the Mac store Apple App Store?
+
+**Dan Fessler** (03:23)
+
+No, no, no. It's just currently just straight from the website. I'm at this point where I'm kind of hesitating to market it more because I just want to harden it a lot. It there's a lot of edge cases when it comes to window managers dealing with all the different types of apps that people might have on their computer and the way that they use your their computers. And it's pretty clear from that first batch that there's just so much stuff that I need to, polish, some rough edges before I kind of push it further.
+
+**Matt Diebolt** (03:53)
+
+And is the Chinese language localization on the marketing site a result of the reaction you got to the videos? Is that why that is translated there so early?
+
+**Dan Fessler** (04:05)
+
+Yeah, it was it was just a bet. I noticed the first wave, was all in America primarily. And then I started to see some virality pick up in with Chinese speaking people. I just kept on seeing posts on Twitter replying to it. I was like, maybe there's a good market there for that. And it's so cheap to do these days. So I just did that. In reality, I don't I don't think it hit the mark as well as I thought it would or hoped it would, but it was still, a good bet to make. And then I, made the app capable of being translated into any language, much more easily.
+
+**Matt Diebolt** (04:44)
+
+It's one of the things like, AI superpower. I had one of my coworkers, they localized our production app for work into thirty two other languages. It added about a million source lines of code, and they did it in less than a week.
+
+**Dan Fessler** (04:57)
+
+Yep. Yep. Now here's the thing: I didn't check it with an actual speaker. Yeah, I assume it's okay. It's a definitely a lot better. A lot better than the previous, what we used to do, which is, pay somebody that is not as professional as they should be or something. But yeah.
+
+**Jeff Lindsay** (05:09)
+
+It's probably okay.
+
+**Matt Diebolt** (05:09)
+
+Yeah. I mean, right, it's like but it's like an 80/20, right? Yeah.
+
+**Jeff Lindsay** (05:18)
+
+So you used AI?
+
+**Dan Fessler** (05:20)
+
+Yep, yep, I sure did. Isn't that what we're all doing at this point?
+
+**Jeff Lindsay** (05:27)
+
+And I'm also just really excited to have Dan here because of the people that make tools, they're my favorite people. I it's it 'cause it's like you can be an engineer, but then to sort of think about turning that into something for other people or even yourself. It just captures something that's like really special and I Dan is a great example of this kind of person. And so I'm really excited to see what he's gonna show us.
+
+**Matt Diebolt** (06:00)
+
+And I guess in terms of context too, the three of us kind of we know each other from Hacker Dojo, SuperHappyDevHouse, which Jeff is the creator organizer of, from many, many years ago. And actually today is the first time I've talked to Dan in twelve or fifteen years. Yeah.
+
+**Dan Fessler** (06:14)
+
+I was gonna mention that. I was trying to think back to the last time that we saw each other and it was yeah, probably yeah, that long ago. But yeah, hi, I'm Dan. I'm an artist turned engineer, kind of. I've always kind of been an engineer. Just, on the side, my primary career has been on the creative and art direction side. And most recently I've turned full engineer. And like Matt has said, I've always had this attitude of tech, the merging and marriage of tech and art in everything that I do. And so yeah, this world of AI has been extremely exciting to me. Anybody with a technical mind and creative mindset is more empowered than ever. And it's really interesting to, to explore all the different ways that we can utilize these tools because nobody really knows yet, right? Everybody's trying to figure it out. So when you guys invited me to this podcast, I was I was super happy to talk about it.
+
+**Matt Diebolt** (07:09)
+
+And that's kind of why we want to record this. There's a there's the AI discourse, which is I have my dark factory and it's running 24/7 and I'm just pumping out all the software. And then there's people on the other end, there's I won't use AI. There's not as many of those people anymore. But there's a spectrum of use here. And we really just want to kind of capture like what people are actually doing and like what their workflows are. And then the other part kind of a point in time, it's changing so fast that whatever you're doing today is going to be different next month.
+
+**Dan Fessler** (07:38)
+
+Yep. And I have a slightly different perspective too. I know you guys are pure engineers and I'm only recently an engineer. The vast majority of my time is a my background is as an artist and as an art director.
+
+**Matt Diebolt** (07:52)
+
+I think you undersell yourself though. I think you're like a very technical artist in I mean, the whole time I've known you have...
+
+**Dan Fessler** (07:57)
+
+Sure. I've been doing engineering as long as I've been doing art, but professionally I've only been on the creative side, which has its own completely different well, well, I shouldn't say completely different, but it definitely its own angle to about its attitude towards AI use. And so trying to marry, my two different perspectives of this creative side of me and this engineering side has been very interesting to try to reconcile the two.
+
+**Jeff Lindsay** (08:23)
+
+Do you use AI in your art flows, workflows at all?
+
+**Matt Diebolt** (08:29)
+
+On record, by the way. Yeah.
+
+**Dan Fessler** (08:31)
+
+Yeah, I know you guys are gonna get me in trouble here. Much less than people would think. And also probably not for this the reasons people would think. I think I feel like at least in the early stages of AI for engineering, a lot of the people who were really good at it didn't use it that much because they could do better. They had higher taste than what it could produce. And I feel like that's still true of a lot of the image generation stuff, is that people who are have that background, who have that experience, they could just produce so much better stuff that they would rather not use it. So that there's that part of it. But also art is significantly at a disadvantage compared to engineering in the sense that the stuff that code generators output is the same primitive that engineers use to work with. Whereas in art it's not. You pull the lever, you get out a piece of artwork, but that's not the primitive that artists work with. They need the layers, they need the polys, they need all this different stuff. Instead, it's just outputting this final piece that is almost unusable due to the nature of it being finished, right? You can't decompose it. So it's just not it's not good enough. And it's not useful enough in a production sense. There's so there's very few things that it could actually be useful for. That said, I keep my mind open to ways that it can be useful. And there are, quite a few, concept exploration, ideation, marketing stuff, reference images. And then also I've been making my own agent harness for workflows that allows me to decompose these agentic steps in ways that is actually useful for creative output.
+
+**Matt Diebolt** (10:18)
+
+For your creative work, have you found any building your own tools, very bespoke specific tools for a really, really narrow case? Or are you still using the same tools you used before?
+
+**Dan Fessler** (10:31)
+
+Yeah, I am seeing that be the trend, right? Everybody's trying to make these general purpose things, but then nobody wants to use them because everybody can make those. It seems like the most valuable use of making tooling these days is bespoke tooling for your specific needs and only for your specific case, right? And that's exciting. I've seen a lot of cool stuff.
+
+**Matt Diebolt** (10:54)
+
+Do you do you find yourself doing that?
+
+**Dan Fessler** (10:55)
+
+So I do find myself doing that. But I also have been exploring kind of a middle ground, which I think is kind of interesting. So okay, I'll give you two examples. Recently...
+
+**Jeff Lindsay** (11:04)
+
+Is this something that you could show us?
+
+**Dan Fessler** (11:07)
+
+Yeah, yeah, yeah, sure, sure. Choose a screen.
+
+**Jeff Lindsay** (11:14)
+
+How many screens do you have?
+
+**Dan Fessler** (11:16)
+
+I got a good four screens right now. Okay.
+
+**Jeff Lindsay** (11:20)
+
+That is more than I thought.
+
+**Dan Fessler** (11:22)
+
+Well, I have I used to have more. I have one giant, giant curved screen thing, then I have my laptop screen and then I have a tertiary one. And then technically I have this is also a screen. This I have a prompter thing that I'm not using right now.
+
+**Matt Diebolt** (11:35)
+
+Okay, so we're looking at some type of tile editor, but it is Dan Fessler's bespoke this one project tile editor. Okay.
+
+**Dan Fessler** (11:40)
+
+Right. So this is a really great example for this topic because I wanted to explore exactly what you just said, bespoke tooling. And I'm really fascinated with I don't have a good name for it. So maybe you guys can help me come up with a better name for it. Cause I was calling it self-hosted agents, but when people hear self-hosted, they think local, like locally hosted. But that's not what I mean here. So I guess the term that I'm using right now is agentic bootstrapping.
+
+This idea that I started this game, I was like, okay, what if I wanted to make a game agentically today? Well, one option is to code it traditionally. Another option is to vibe code it. You don't even look at the code at all. And this is a third option. This idea is that the way that I started this game was with a foundation of just an integrated agent chat and the ability for it to hot reload its own environment. And that's it.
+
+**Jeff Lindsay** (12:33)
+
+Yeah. This is all web based.
+
+**Dan Fessler** (12:35)
+
+Yeah, this is all web. And so I chose web because it's easy to hot reload. It could have done it in C with a Lua layer or whatever, it just would have made it harder. So this is done in web. And literally I started with just a chat, no other opinions. And then as I continued to make the game, I would just ask it for things. Oh man, it would be nice if I had an inspector panel. Oh man, it would be nice if I had what you're looking at is a room editor where I started with individual tile maps and it was like oh it would be nice if I can compose these things like a Metroidvania.
+
+And I could move these things around and connect them in different ways. All of this was bespoke to the needs that I had at the specific time that I needed them. And I think this is really interesting. The other thing that I did is so I can enter any of these rooms and I can instantly play. And one of the things that I wanted to optimize for is this idea that I could at any moment decide that I wanted to make new art in context. And let's see if I if I have to I have to stop playing. And then I can draw...
+
+**Matt Diebolt** (13:39)
+
+And so something I saw you do in the bigger map view, it looked like you had auto tiling for room connections. Is that right?
+
+**Dan Fessler** (13:47)
+
+It's I don't have auto tiling yet, but it does detect the edges. Anytime that you yes, that's right.
+
+**Matt Diebolt** (13:51)
+
+Connect them for you so you can put them where if you want. Yeah.
+
+**Dan Fessler** (13:54)
+
+But here, the I the point is I didn't want to ever leave the tool. The more you can stay in the tool, the faster you can iterate, the better you can make your thing. And most of the time that we do developing software is lost to just the process of pipelines of getting assets in and out of the thing. But here if I could just draw a tree and then I can come back come back to it later, to refine it.
+
+But I can just hit, play right here, and I already I didn't have to do anything. It's just running, like as it is. And that's just magical to me. And the other benefit here is ever since agents have become really good, people who had any interest in making game engines have started making game engines. And they're all the same game engine. It's all Unity. It's always the same exact interface, replicating the same thing that all of our game engines do, they've already done. But this...
+
+**Matt Diebolt** (14:42)
+
+You already have you have one on GitHub too, right?
+
+**Dan Fessler** (14:44)
+
+Yeah, that's right. That's right. I do have a game engine that is pretty traditional. But what I love about this, this doesn't resemble any of those. It is so it has much more reason to exist than all of the multitude of people making Unity clones because it was just for what I needed. And that's awesome. Now, would this be useful to other people? Maybe, but probably not. And that's okay. I think that's the world we need to get used to is this idea that maybe software isn't as shareable. At least the components aren't as shareable as we assumed them to be in the past, if that makes sense.
+
+**Matt Diebolt** (15:21)
+
+Yeah, I think Jeff, you probably have a strong opinion about this. I feel like you're at the layer of making primitives for the web or primitives maybe even more broadly than the web.
+
+**Jeff Lindsay** (15:32)
+
+Well, this whole idea is my jam. And it's something that I wish more people could understand that and so I'm curious, as we talk to more people, how many other people have you done this? I as a game developer, there's so much more tooling. You're creating a whole sort of multifaceted kind of environment.
+
+But I'm curious, other people that, marketing people, what tools are they making and how do they approach it? What if they started with the same sort of self-malleable editing environment, chat thing that can self edit, what would it what would they make with that? I in their case too, I think there's a lot more of setting up those workflow automations of daily things. Send out emails and yeah. Yeah.
+
+**Matt Diebolt** (16:25)
+
+Campaign, check in, look at open rate. Yeah. Yeah. I mean I like your frame here, Dan, where you start from the chat box and you kind of expand outward is how I heard you say it. I don't know if that's exactly right. I have something kind of like this myself, but it's I have a worse taste than you in map editors and stuff. But the mine started kind of the same way.
+
+I mean, I have a side project game that's like all procedural generated audio art map stuff. And it's very similar to what you were showing, except for I have much worse taste than you in tooling. So the map editor.
+
+**Dan Fessler** (16:59)
+
+Wait, the nodes thing it's similar to or the game engine thing?
+
+**Matt Diebolt** (17:04)
+
+Oh no, no, sorry, the game engine thing. Yeah. So it has some built-in tile editor with you can comment to the AI and it'll work down the stream of comments. And I did something kind of like what you were describing your co-worker, where it's like, hey, here's all these reference points of pixel art that I think are really interesting. But I have much lower perception than you on this. I just don't know as much about art and the craft of pixel art. So I was like, here's like, you these reference pieces that I think are really beautiful. And I don't exactly know why. Can you tell me what you think they're doing well? And then do that. And so it's...
+
+**Dan Fessler** (17:34)
+
+Did that work out for you?
+
+**Matt Diebolt** (17:36)
+
+I mean it's better than I could've produced myself. I don't know if it reads as AI. I don't know if I you know showed this to it.
+
+**Dan Fessler** (17:42)
+
+I'll give you one word of encouragement that the common gamer folk never understood what good pixel art was as much as I would have hoped that they did. In the pixel art community, you have pixel snobs of oh, it's all about cluster theory and oh and it you can't use sel-out all this different stuff. And we treated it was gospel. And in reality, you somebody can post the messiest pixel art that it breaks all of our all of the rules that we ever thought, meant anything. And people will look at that and say, Oh, that's so awesome. That's amazing. So it pixel art is so subjective, more so than a lot of other mediums that you can get away with things like that, I think.
+
+**Matt Diebolt** (18:28)
+
+Yeah, it's interesting though, because I had it, oh build an auto tiling system. It's like the yeah it's not it's repeating too much and the patterns are really don't feel nice. And it's like, Okay, we're gonna make forty seven tiles to do the auto tiling for this. It's like something a human I mean, I guess you could do, but it would just take a huge amount of time. It also just kind of interesting to be like, here are the things that I thought had beautiful pixel art, like Seiken Densetsu 3 or something like this, right? As a reference set for really beautiful tile art and it's like, Oh no, here are the things that it did well and that and it's like I don't know, been kind of fun, but certainly a level of output and creation that I couldn't have done easily myself.
+
+**Dan Fessler** (19:06)
+
+Yeah. I think that's the coolest thing is the barriers of the things that you couldn't do before is now unlocked. Now is it as good as working with somebody that is an expert in those things? No, but so many times you didn't need that, to do what you want to do.
+
+**Matt Diebolt** (19:21)
+
+And I think it's the thing you said about dumb questions too. I can just go back and forth, Oh well, try it this way, try it with this way, try it this way. And some artists would be done with me, like after, three rounds of that.
+
+**Dan Fessler** (19:32)
+
+Yeah, yeah. Yeah. It you mentioned the top one of the things I did with a tile editor that you might find interesting, I'm sure you're familiar with wave function collapse algorithm. Really cool. But the problem with wave function collapse is that it requires you to define the rules ahead of time. And I thought it would be cool is what if the rules were the map that you have made or maps that you have made up until that point?
+
+So the more that you paint with the tool, it is learning its own rules and then auto-filling the map. So I did some experiments with that. It can't use wave function collapse as it is because it needs a fuzzier rule set because it treats every neighboring tile as a new rule. And so you need to switch to something that's more frequency-based and stuff like that. I didn't push it as far as I wanted to, but it I still love that idea. I remember working on Chasm and that was ended up being way more work than I had ever anticipated was not the creation of the pixel art tiles, but in the in the fleshing out of the maps, like mapping those tiles to the collision, gray box geometry that we I spent so much time and I wish there was some more automated way to do it.
+
+**Matt Diebolt** (20:50)
+
+It's like one of these things too where it's like the combinations of it just stack. Oh you the how the works in this room has to be like at least self similar to how it works in this other part of the map. And it's just the I don't know, combinatorics of it make it really hard to do quickly.
+
+**Dan Fessler** (21:04)
+
+Yeah, yeah. And I wanted it to be more like autocomplete in a text editor or in the smart tab complete in Cursor where it's like, here's a suggestion, but you can always just overwrite it and then it, adapts to the new thing that you wanted to paint down. And then, for all the things that you didn't care about, it just fills in the gaps and I still think that's a cool idea. I should go back to that. But again, too many ideas, that's the problem. Like just balancing all these crazy ideas.
+
+**Jeff Lindsay** (21:34)
+
+Yeah, it's given me I'm now you having it prototype game stuff. I felt like I wouldn't I don't have time to do games, I'm doing so much my own stuff, my energy, my care, is kind of but this, it can I can explore ideas and do art tests and try things out and maybe that motivates me and then I can just, it can be a small side project and actually get a lot more done. And that's really exciting.
+
+**Matt Diebolt** (22:11)
+
+I've observed I feel like people putting a lot more whimsy and joy into the software they create. I don't know, I mean, of course games are a lot of this, but I think even kind of boring software is putting some whimsy personality into it because you could never have justified oh, this weird animation or this silly sub game that you unlock inside of your, budgeting software or whatever.
+
+**Dan Fessler** (22:37)
+
+What you're describing right now is a whole podcast in itself. I have so many thoughts on just that piece. My biggest frustrations as a creative in games, or in software in general, has been around this idea of the ROI, trying to convince a producer to make something better versus make something additional, do you want to do I want a new feature or do I want my existing feature to be slightly more polished? You will never convince that producer to let you make something more polished. And so, unless it's something that's completely deeply ingrained in the company culture of always elevating everything that you do, you get the requirements of what it is, and then you choose on your own accord to make it that much better. Or I guess there's the world where you have your boss that, whoever is the leadership, truly respects it, but that's never happened in my career. These things just never happen. It happens despite the company instead of because of the company. And now with AI it's so cool. Yeah, you're right. Now we have the excuse to put in love into what we make. In a way it's funny because people say that we're not putting in the love, you're just vibe coding, it's not even something no, you could put more into it than you ever could before. And that's just so freaking awesome to me.
+
+I see more and more people doing this. At Roblox, I see my coworkers slowly all turning on to this idea that wait a second, if we just embed chats and you know what's funny is the agents are good at making their own chats, like agentic chats. They just there's very little prompting that goes into making a chat interface work with all of its intricacies and its previews of how it queries the user and all stuff like that. I was shocked at how little work that was needed for that. And that's the only thing you really need to bootstrap pretty much anything. So I see people adding it to everything at work, which is insane.
+
+**Matt Diebolt** (24:39)
+
+To extent you can talk about this, where it's not like some trade secret of Roblox, like what is the adoption like for AI tooling for the developers and the artists there?
+
+**Dan Fessler** (24:48)
+
+You know what's funny is, like I said, there's this weird duality between art and engineering and at Roblox I don't it they've discovered that I had a past life as an artist, so I do get looped into a lot of the art conversations there and I end up being kind of the bridge between the two. But I don't have as much visibility on the art side and they are using it, but not as much as for actual production assets. It's a lot of previs stuff. A lot of it product people use it a lot. It product people are really empowered by AI because in designers, they can mock up full apps to give to the designer or to the engineers to be able to say, Hey, I want it to look like this. And it's awesome. It makes everybody move faster. On the engineering side, of course you can imagine it's just completely taken over. The there's no engineer writing code by hand anymore at the workplace, which is interesting.
+
+**Matt Diebolt** (25:45)
+
+In terms of you probably have some internal engine tooling and things like that. Has that been fully, made it into something like what you're showing here?
+
+**Dan Fessler** (25:55)
+
+No, no...
+
+**Jeff Lindsay** (25:56)
+
+Well, Roblox has AI generative tooling as part of the product, right?
+
+**Dan Fessler** (26:03)
+
+Yeah, so I okay. So the answer is a little bit more nuanced. One of the interesting things of working on Roblox, at least on the layer that I'm working on, which is the front end, is they dog food the entire front end for their app is written in Lua on top of their engine, the same engine that you use to enter into the game experiences.
+
+Which it's trippy. And it's cool that you can dog food and it and it proves that their tools work and stuff like that. And so the tool that I use, Roblox Studio, does have agentic MCP attached to it. And we've been using it much more to test or do runs, agentic testing of the code that we submit to make sure that it works in all the different edge cases as kind of a pre I don't know, just play tests, I guess. Not unit tests, but just making sure that end to end tests, I guess. So yeah, that exists there, but I wouldn't say and yeah, AI Roblox is very AI forward in terms of how it wants us to adopt it. But I don't think our tooling has really caught up yet to fully embracing it. Really what I'm seeing is the individual engineers completely revolutionize their own tooling around what we're doing.
+
+**Matt Diebolt** (27:21)
+
+I mean the thing you're showing right here is actually you'd like kind of have to start from the ground up. It's like a ground up rethink of all the tooling. Because I would even the way you're just showing this right now, you're like living mostly in the editor and a little bit in the game, right? And it's like kind of an inversion.
+
+**Dan Fessler** (27:35)
+
+Yep. Yep. Yep. But I mean, there's still so much stuff that is being changed. So, I'll give you one more example is and it's also heavily on my mind. I've been making every all my coworkers are making their own agentic harnesses to do their work more efficiently. And some of them are really funny. Some of them are straight up memes, like somebody has like this spaceship that goes to different planets and each planet represents a different project and there's little characters that represent specific tasks, all this different stuff. But then some of them are more interesting and more like utility based. One of the more interesting ones that I saw is one of my coworkers really loves to use Notion. Their entire work, all of their notes was Notion. And then they decided that they weren't gonna pay for the license anymore. And so he's like, Well, let's see if AI can remake Notion. And it did. And not only did it remake it in this very few prompts in a single day, it was better than how, it was before. He was able to modify it to his needs. And then he started to make it agentic. And so now not only is it Notion, but it's Notion that is capable of operating it with all of our systems, like in all of our deployment processes and it has all of our corporate knowledge or access to it. And it's turned into this super tool. So I really like this idea of agents or sorry agentic harnesses that have a knowledge database attached to it.
+
+Whether it's Obsidian or Notion or the one that I'm building is based on Workflowy. It there's like this superpower that unlocks when you attach it to a kind of a workspace for it to drop personal notes and documents and whatever in relation to your work.
+
+**Matt Diebolt** (29:25)
+
+And this person who made the Notion one, this is just them, right? This isn't like their whole team has adopted it. This is a thing they built for their workload.
+
+**Dan Fessler** (29:32)
+
+Yeah, it's just them. And that's the thing that I'm still, that we talked about a little bit. It's like people do he does this and it's amazing. And I go and look at it and it's amazing. But do I want to use it? Well, no, because he made it so hyper specific to him. And we all have this temptation to say, I made this really cool thing. It would have really great org wide impact if I can get others to use it too. But the practicalities of actually sharing these processes, these tooling that we've made for ourselves is actually still really, really tough, especially when you make it more and more impressive because everybody has a slightly different way of wanting to work.
+
+**Jeff Lindsay** (30:15)
+
+It's like when Visual Basic came out, people would make all these very custom apps for them and they'd be super ugly or but they'd work really well for them. There's sort of a we'd use to make fun of them, like look at this ugly buttons all over the place. As I've gotten older, I'm like, I actually really like that because it represents that personalization. It works for them. And this is now we're in a mode where everybody can do that.
+
+I was curious if you had other so this is for your own game development projects, I'm assuming. Do you have other tools outside of this tool? Or is this another mode of this tool?
+
+**Dan Fessler** (30:58)
+
+No, this is a different one. So this is the other thing that's been heavily on my mind is this idea of agentic harnesses about workflows instead of imperative processes. And I love node graphs. Yeah, I've been using node graphs for a very long time as a visual artist. I use them for shaders. I even like visual programming, even though once you know how to code and you're efficient with text, it's more efficient just to write that.
+
+There's something super empowering about nodes and wires for people who have syntax anxiety, people who just don't know what to write yet. And I've seen amazing things done just that by otherwise technical people that they only were able to unlock because somebody gave them something so intuitive to use, like a node graph. And I people have thought that node graphs are dead because why would you use visual programming when you could just use natural language English? You could just tell it to do whatever you want.
+
+But I contend that you can have both. That they are not necessarily at trying to accomplish the same thing and that they there's actually a lot of use cases for still using these graphs agentically. So what this is, this is a new tool that I'm calling Nodalus. And it's a tool like many others, like Blueprints or shader graphs or whatever, but the key component to it is one well, one, it's agentically bootstrapped. There's an integrated agent that lets you be able to create these graphs. But the most notable thing about it is that there are no predefined nodes. None. So when you first open Nodalus, there are no nodes for you to place because it makes no assumptions about what you want to use workflows for. I've like this is a graph where I've explored doing a 2.5D art asset that I've done many times in the past. And so it does some concept art. I pick one of those pieces, I have it redraw it in an isometric angle, and...
+
+**Jeff Lindsay** (33:00)
+
+So this is actually oh okay, this is interesting 'cause it's actually doing some generative stuff in these yeah, it's not it's yeah.
+
+**Dan Fessler** (33:10)
+
+Yeah, the that's right. The agent operates at three different levels. There's the agent chat that you can use to compose graphs. There's agent nodes. Or sorry, there's the there's the nodes that the agent can write, the procedural nodes. Then there's agentic nodes where an agent can operate as a node itself, right? So some of these steps are just purely hey, take a single item from this array. That's just code. If I open up this thing, and I can just look at the code of that node. And you're having the agent write each of these nodes. Even the types that these nodes output is not predefined, right? It discovers the types and enforces the types at runtime according to your workflows. But then there are agentic nodes like this image generation one where it can call out to, just generate an image for me, in this case using ChatGPT, as it's talking to my local harness.
+
+**Jeff Lindsay** (34:03)
+
+Can you add a node here? Can you just invent, imagine a node type here?
+
+**Matt Diebolt** (34:07)
+
+This is similar to a workflow you used as an artist in the past with a different tool, is that right?
+
+**Dan Fessler** (34:12)
+
+Yeah, it's very similar, except for it this is more empowering because here's an example. There's Substance Designer, which you create materials for games with. And it's very often a struggle. You have to work with the nodes that they give you. And it would be so much better if you could just tell it, what kind of node you wanted. So, for example, I could just say invert the colors of this node and it kicks off.
+
+**Matt Diebolt** (34:40)
+
+Yes, this is interesting 'cause I think this is a type of software that many software developers would be unfamiliar with. Using this node editor is pretty uncommon unless you're doing shader or Blender type stuff. So I'm curious to see would that, create a new node workflow.
+
+**Dan Fessler** (34:57)
+
+Okay, so we're back here. And it's loading this is one of my heaviest graphs because it has tons and many megabytes of cached images here.
+
+**Jeff Lindsay** (35:12)
+
+How do how do failures work, if it if it does write broken code or something?
+
+**Dan Fessler** (35:17)
+
+I mean it will output an error, it can look at its own errors and course correct.
+
+**Jeff Lindsay** (35:20)
+
+Yeah, yeah. It'll just fix it.
+
+**Dan Fessler** (35:23)
+
+But anyway, so I can take this image here and say invert the colors or something like that. And it will whoops, that wouldn't actually fuzzy match to something. Invert the colors in the new node. And if I look open up this chat, it received what I want to do. And it will just write that node and we'll take a couple minutes but there's a bunch of these that it could do this is gonna be a really easy one so it's gonna be really quick to generate it so boom there it is there's the code for it very simple code and it just outputs another image and it usually gives me some parameters that I can tune...
+
+**Jeff Lindsay** (36:02)
+
+Which you could then say I need I want another parameter.
+
+**Dan Fessler** (36:06)
+
+Yeah, that's right.
+
+**Jeff Lindsay** (36:07)
+
+What about what if Matt could just imagine another node here? Yeah.
+
+**Matt Diebolt** (36:11)
+
+Me. Do you have one that you can change the perspective? Because you're talking about doing isomorphic?
+
+**Dan Fessler** (36:18)
+
+Yeah, so that's exactly what I did here. I can show you what I did is so I have this image that it this concept image and it decided to draw it on a side view. But for my 2.5D thing, and by the way, if people aren't familiar with what I mean by 2.5D, the desired output for this is this, this asset that you can kind of wiggle around and it has some perspective to it.
+
+It's a it's a it's a 3D model. So if I turn it off, there are some meshes here, but the 2D art has been projected onto it to give it this pseudo depth. So to do that, oops.
+
+**Matt Diebolt** (36:56)
+
+This is something you've spent a lot of time on as an artist. I remember ten years ago or something, this was a topic that you wrote about quite a lot.
+
+**Dan Fessler** (37:04)
+
+Yeah, that's right. That's right. I had a previous company that it was called Insight Interactive and we did all of our art in this style and it was very successful. It's like it just pops. People tend to notice it when it when I do it. So anyway, when it made this concept art, it did it as a side view, and I need it in isometric. So you could just pipe it to another image generation node and say, hey, redraw this isometric, but it almost never gets it right. And this is what I mean by using art tools, art generation tools is really hard to do for an artist.
+
+So, but this lets you solve a lot of that. So I said, okay, if it can't do it well enough just by asking, I'm gonna generate a new node that just that creates an isometric grid from the exact perspective that I want it to be and feed it to the generation node as context. So now I did that and I supplied both of those images as context and said, Hey, redraw that same exact image and put make sure you put it in this box. Right.
+
+And so then it was a much you know able to do accomplish it a lot. A lot better. So yeah, I take that image. I even have it do a round of critique on it, like given some criteria of things that I care about. One of the things is, hey, how well did it align to the perspective? And it will create critique for itself to make a new context for a new generation. And then this one's even better in theory. In practice, I didn't like this one as much. So I didn't end up using it. But then I needed to split it up into parts.
+
+And this is another interesting one. I tried to do it agentically first and it wasn't great. So what do I do? Well, hey, the node can be a human tool too. So this...
+
+**Matt Diebolt** (38:40)
+
+So you painted on it.
+
+**Dan Fessler** (38:43)
+
+That's right. So I can actually use this to paint sections, really easily. So I just have a layer for each part that I want, and that now that's just new context that it will, turn it into a texture atlas. And then I give the pieces that are missing, because I want it to redraw those missing occluded pieces. I give that back to the image generation model and it can fill it in. And because it knows how it disassembled it, it knows how to reassemble it. And I have another editor here where I can tweak the positions of things. And then I need to give it depth. So I estimate the depth map of it and then have it do basically a mesh displacement.
+
+It pushes the verts based on the depth map that it generated. And boom, you got this thing that you know.
+
+**Matt Diebolt** (39:29)
+
+And so not because you disassembled it and reassembled it this way, you have independent control over animating any given piece, right? Yeah.
+
+**Dan Fessler** (39:35)
+
+That's right. And is this completely great? No, so it works for in a subtle way. But if I look at it sideways, it's like completely horrible. These models are still pretty bad. But this one was using...
+
+**Jeff Lindsay** (39:48)
+
+I mean games are all smoke and mirrors anyway, so you'd find that in the assets you'd normally make.
+
+**Dan Fessler** (39:53)
+
+That's right, that's right. So this was another one of those cases where I decided, you know what, the depth-based displacement wasn't great. So I did this node where I said, you know what, I'm just gonna model the meshes myself. They need they don't need to be complex models. And this was an again a process that I used to do in 3ds Max or Blender. But now you can have, going back to our discussion about bespoke tooling, I didn't need to export it. I could just say, hey, create me a box modeling node that lets me just create boxes assuming that camera angle that we had defined earlier. And I could select edges and I can create edge loops and move those edge loops. I have all the tools that I need for this specific step and no more.
+
+**Jeff Lindsay** (40:29)
+
+It's a whole little mini tool.
+
+**Dan Fessler** (40:31)
+
+And that's fine. That's perfect. Right. If I can stay in my tool without having to jump to something else, the better. Right. And so with this one, it was able to do that this version of the of the model, which holds up. I mean you still don't want a camera angle that looks at it from straight on like this.
+
+But it's a lot more, aligned with the world in this way. So the perspective is a lot better this way. But yeah, so that's I just want to hammer home one more point here. I did all of this, assuming a task that needed to be graphical, but it doesn't need to be about graphics. So in this by the way, this is real-time shaders that it can do. So you can dive into this this node, you can have embedded graphs.
+
+And this one is all about just testing how fast you can update these nodes. But you can do things like code reviews, right? So this is a graph that takes a PR and runs it through a panel of different specialists. So this one's about correctness, this one's about architecture, this one's about conventions and whatever, and it runs it through a panel of independent reviewers and then it summarizes the context.
+
+And the output of this graph could be used as a skill from any other repo. You could just it you don't even have to have this interface up. You could just call this up as a skill now. And so you can use it for script writing, you could use it for code reviewing or just other code based needs. I've done it for logo generation, all sorts of different stuff. I wanted to make a tool that was a workflow based tool that allowed you to do anything. And up till now, every workflow tool that exists has been domain specific. So that's exciting to me.
+
+**Matt Diebolt** (42:19)
+
+Yeah, you said something earlier in the call, which I thought was like kind of when you said it, I was just How are these both true? You're saying something about really generalized software and really specialized software. And I think this is exactly what you're talking about, right? It's like the general...
+
+**Dan Fessler** (42:30)
+
+Right. So on one sense this is super generalized, right? You can do anything with it, and it is a generalized tool, but what you're doing with the within the tool is hyper bespoke to your needs.
+
+**Matt Diebolt** (42:39)
+
+The thing that stands out to me too is the depth of specialized knowledge you're bringing to this. So in the art workflow, there's just all these different concepts. Some of these I don't even know. But you have history being an artist doing this, and you're I can just plug this part in. I can do, this small section of Blender here. I can do, this sort of lighting, this orientation, this, isometric modeling.
+
+**Jeff Lindsay** (43:02)
+
+That's really cool because I mean, Dan has encyclopedic knowledge of tooling and all of this stuff. But and so you can kind of oh, I need this kind of thing and you can just put it in there. But Dan, have you ever found where you're just you think of an idea that, you just imagine something that you haven't thought of before? You're like, in this situation, if there is something kinda like and then you get that thing.
+
+I imagine this enables that and you've run into that.
+
+**Matt Diebolt** (43:34)
+
+Yeah, 'cause right what you're doing here is you're stitching together all these best parts of each of these different types of systems. And you're Jeff asking something like, What about ones that you haven't used before? Something like that.
+
+**Dan Fessler** (43:45)
+
+Yeah, yeah, yeah. It can definitely I think that's just true. It won't be something unique to this tool. I think this is gonna be a truism about vibe coding. You give somebody that's a domain expert that has really deep expertise in a field and tell them to vibe code something, they're gonna be able to do amazing things compared to somebody who does not know the vocabulary of that thing they're trying to achieve. And that's gonna be true here too. And there absolutely are places where it's like, I'm wanting something that I don't know how to how I would achieve personally. And my limitation is just in my ability to describe to it. Cause and it's very obvious when you do know what you're doing, when it gives you something that is just a terrible idea. It's like, why the heck did you do that? That's stupid. So you have to avoid, running into these traps where you think that you just because it's giving you something, it's the right thing.
+
+But one example I'll just like that comes to mind is in that isometric thing. And by the way, I've done the same process for three different ways to try to explore this idea. But I was trying to correct the perspective of this. So I outputted the image and it wasn't quite right. So then I said, okay, give me a node where I can add points to the image and just tweak it, right? So I can take these note, these little points and distort the image and I can add one wherever I need, just to get it more aligned, like perfectly aligned with the isometric grid. But this is also a messy I can I don't know if you can tell, but this is messy line work. So I wanted the node to be able to generate a pure vector image from this one. And I didn't know if it how I would do it. I just asked it, hey, can you find a way to turn this into a vector drawing? And which one is it? It was this one, vectorized lines. This one was able to pretty well, the quality of this is pretty good. And this isn't just tracing the shapes. It's actually determining where the center of the line is and then figuring out the line weights and stuff like that. I had no idea how I'd do it.
+
+**Matt Diebolt** (45:53)
+
+And this is this it pipe you piped a raster image into this as the input, and then you produced an SVG at the end. Okay.
+
+**Dan Fessler** (45:58)
+
+Yep. Yep. So now I can do more things with this that wouldn't lose resolution as I do processing on it and stuff like that. So it's not the best example because I still know what vectors even mean and why I would want, raster to vector.
+
+**Jeff Lindsay** (46:09)
+
+Yeah. But it's like you're it's like you're wishing for something.
+
+**Dan Fessler** (46:14)
+
+Mm-hmm. And when you do these nodes, it's okay for I feel less bad about vibe coding these things because they're microservices. They're microservices that are supposed to accomplish one specific thing, and that's it. So anyway, there's one more thing I wanna talk about that's like the most exciting to me about this, which is this...
+
+**Jeff Lindsay** (46:36)
+
+Zip ties. No, I'm just kidding.
+
+**Dan Fessler** (46:38)
+
+No, no, not the zip ties. That is kind of fun. I had this realization that nodes themselves could be MCP tools for agents to operate within. So an example of that is... Where is it? Where's my... Well, I think this graph is somehow out of date. But anyway, the point is typically when you work with agents and you want it to produce an asset, produce something that a tool that is normally responsible for, a 3D model or something like that. You hope that thing, like Blender, has an MCP for it so it can talk to it and do it. But what I'm realizing is you don't have to hope for the MCP for the tool that you need. You can make an agent node.
+
+I here I made my own node to for me to paint these segments. I made a different node that said, okay, what if I let an agent iterate on this? So it gave it the same tools that I had. It was able to create layers and paint blobs. And then I told it, I gave it the ability to check its work. And then within that node, it's basically using MCP in a loop until it's satisfied. And so while this node I had to do by hand, I actually was able to get it to do it by itself really, really well just because I was making these bespoke MCP tools.
+
+**Matt Diebolt** (47:55)
+
+That's cool. So you started at the human level. You're like, I'm gonna paint this precisely the way I want it to be, and then I'm gonna upgrade this to an agentic workflow that it can loop over and verify its results. Is that what happened?
+
+**Dan Fessler** (48:05)
+
+Yep, that's exactly right. Like I said, okay, I wasn't because my first attempt at this was to use an image generation model to create the map. But it always at least ChatGPT's image model changes the positions of everything every single time. It's unusable. So I needed a true procedural approach and then and it worked. And then after I did that, I was like, well, it would really be it would it sucks that I still have to do that by hand. It would be great if an agent can do it. Why not try to let it iterate on it? And it and it works really, really well.
+
+**Matt Diebolt** (48:34)
+
+Yeah, I've been thinking about what kind of what you're talking about with vocabulary as it relates to how people will learn things in the future. Because I think it's kinda like you don't know what you don't know. I don't I don't I don't have a precise way to explain this and I don't know what the missing step is or the concept that I have to be exposed to get it to the level that I want. How do you approach that?
+
+**Dan Fessler** (48:54)
+
+Isn't that the most interesting thing is that on one hand, AI lets you completely forego and bypass learning. But...
+
+**Matt Diebolt** (49:03)
+
+Totally. Yeah, oh it's never gonna make a WebGL mistake, it's gonna do the shader perfectly first try, there's gonna be no syntax errors, right? Yeah.
+
+**Dan Fessler** (49:09)
+
+But at the same time, so it's a tool to turn off your brain, but it is equally a tool to educate your brain. And the only difference between those two modes is just what you ask of it? There's so many...
+
+**Jeff Lindsay** (49:23)
+
+Active participation, like engaging with what you're doing with it.
+
+**Dan Fessler** (49:27)
+
+That's right. So I feel so cool. The fact that I could learn anything in the world right now just by asking and being free to ask the stupidest questions imaginable.
+
+**Matt Diebolt** (49:37)
+
+Uhhuh. It's very liberating to it's not gonna judge you, it'll be so patient with you. It's like, no, no, I don't understand it. Still break it down even more. Yeah.
+
+**Dan Fessler** (49:44)
+
+Yeah, it that's amazing. It but it's a it's a slippery slope 'cause it's so easy to not do that. It's so easy to just not have to understand what the things are doing. So I always it takes it takes some diligence to keep yourself edified in that way.
+
+**Jeff Lindsay** (50:03)
+
+Well, I mean, you as a creator know that you get better results when you engage and bring, in this case, your expertise and...
+
+**Matt Diebolt** (50:22)
+
+Is in this workflow somewhere, is there a concept you didn't know when you started that you had to discover through this process?
+
+**Dan Fessler** (50:31)
+
+You mean in trying to utilize the editor or in trying to build the editor?
+
+**Matt Diebolt** (50:35)
+
+Trying to produce the art asset you wanted. So obviously you knew about mathematical precision with SVG, right? But was there some other concept you didn't, know existed before and you discovered it through this process?
+
+**Dan Fessler** (50:53)
+
+I would say for the most part, no for the specific one. Oh, actually, no, I take that back. So a lot of the initial explorations that I was doing with the depth-based stuff definitely led me down paths of learning stuff that I hadn't known before. So when you first render something with depth like this. Okay, so this is just me taking this the image that it generated, generating a depth map for it.
+
+And then projecting it, projecting that depth into a space. And on one hand, it gives you some hope that's like, hey, wow, it could it can maybe do this. But then of course it's completely unusable. You got all this stretching here, you got the background included, and so it gave me a lot of positive energy to continue this process. But it turns out that this specific problem is a well-explored domain that I was completely unaware of, of this idea of what do you do about filling in occluded spaces of depth projections? In fact, Facebook had done a lot of, I'm not sure if you guys are aware, but you could do depth map pictures on your Facebook feed. It will generate a depth map, or if your photo already has a depth map metadata attached to it, it will do this sort of depth projection. But what they do is they fill in this space here.
+
+And so I ended up doing a bunch of research. I, agentically was having it figure out how did other people solve this problem? And it tried a whole bunch of stuff for me about how to do that. That was really cool. Now, is it what I ended up using in the end? No, I ended up using what worked well for me, that I'd already done for Insight. But it was still a good example of how these things can lead you to new knowledge.
+
+**Matt Diebolt** (52:40)
+
+Right, so you came across a well trodden problem, but kind of your first exposure to it and got some of the first principles thinking around how they got to the solution, but eventually uncovered that Meta had done this in detail.
+
+**Dan Fessler** (52:52)
+
+Yeah, I think either, what they I couldn't achieve the as good of results as they could because of my implementation, or it just wasn't as, useful as my process for my specific needs, one or the other, but it was still a really cool thing to learn in the meanwhile.
+
+**Jeff Lindsay** (53:10)
+
+How did that happen? Did you sort of did you say to the agent, Hey, is there a way to fix this? Or, it's like how did you did you do this out of band? Did you Google it or did were you kind of talking to the agent or?
+
+**Dan Fessler** (53:27)
+
+I think it was a little bit of column A and column B. So, one of the cool things about working with these workflows that I loved about, with shader graphs as well, is that you think it tends to break down your thinking process. When you when you just have the blank page syndrome of like what do I write to accomplish this task? You kind of you freeze. You don't you just don't know what to do. But when you think in terms of atomic nodes, it's always the next step that you have to be aware of. Okay, now I have this. Now what do I do with this? Let's try doing this with it. Let's try doing that with it. And it leads you to discoveries a lot more easily. So, in this case, I had always when I was working at Insight and I was doing all of these manual modeling and projections. Of course, I was thinking the whole time. I was like, man, it would be great if this were automated. And I never really got a chance to explore it. So, that was the first place my mind went is how do I make this automated? Maybe we can do depth maps.
+
+And then once I got to depth maps and then you see firsthand, the immediate problems that come with it of these the stretching, well then you think, okay, well, how do I maybe cut this out? And then once it's cut out, now you have holes. Okay, well, how do I fill the holes? And then, oh wait, I think I remember Facebook doing this is where my thought was. It's like I knew that somebody had done it, so but I didn't know how they did it. So then I went and researched it.
+
+**Jeff Lindsay** (54:49)
+
+Yeah, so much is just knowing what's possible, which is actually another reason why these podcasts or, especially viewing, I think is gonna be cool so people can see what's possible. So obviously this stuff that you're doing is really cool. I imagine you I'm curious about your workflow for Trellis. How did you I imagine AI coding, agentic coding.
+
+**Dan Fessler** (55:16)
+
+Yeah, by the way, before I answer that, the Agentic node came back and this is what it was able to produce. It did just as good as me at outlining the each possible shape for it to break down into a texture atlas. And it even did so, it could have just traced for example, this piece that's called the cart base. It could have just done an outline around that specific piece, but it had was intelligent enough to say, no, the shape is actually this shape because it's being occluded. So it actually did the whole thing. So when it cuts it up into pieces over here, the image model has a much better shot of being able to fill in those gaps. So again, that was a huge unlock. It took like 10 minutes, but again, if you're processing, hundreds of assets, that's super cool that you can do things like that. Anyway.
+
+**Matt Diebolt** (56:09)
+
+In the specifics of AI here, is this just wired to your Claude subscription, your GPT subscription? How's this work?
+
+**Dan Fessler** (56:17)
+
+Yeah, yeah, yeah. It's I'm trying to build it in a way where it can hook to, any sort of service, but right now it's talking to my Claude CLI.
+
+**Matt Diebolt** (56:26)
+
+Is there any model selection effort selection type stuff going on or is how's this work? Okay.
+
+**Dan Fessler** (56:31)
+
+So far I haven't. I that's the thing with the Claude subscription. Opus 5.5 is just so good and it's basically infinite that I don't use anything else. You know? I just don't need to. Though, maybe.
+
+**Jeff Lindsay** (56:47)
+
+Are so if you were using the API that means it's the metered billing?
+
+**Matt Diebolt** (56:53)
+
+No, it's wired to subscription, is what he said.
+
+**Dan Fessler** (56:53)
+
+Yeah, it's using my subscription.
+
+**Jeff Lindsay** (56:55)
+
+But how are you getting it to use the subscription?
+
+**Dan Fessler** (57:01)
+
+There's two ways. I mean, it could either talk to the CLI directly, or they have this thing called an agent SDK that can use your subscription for the Yeah.
+
+**Matt Diebolt** (57:09)
+
+It's kind of new for Anthropic, yeah.
+
+**Jeff Lindsay** (57:09)
+
+Okay, so their SDK can do okay.
+
+**Dan Fessler** (57:12)
+
+Now as long as you're doing something not doing something as a service for other users, they're pretty much cool with it. So you can do all sorts of stuff for yourself. Another thing that I made for myself is an again, an integrated agent chat for my browser, specifically for the purpose of allowing me to re-theme any website to my needs. I hate websites that don't have dark modes or terrible dark modes. So I made myself Oh man, just let me point at a thing and let me tweak it and it does it just fine.
+
+**Matt Diebolt** (57:40)
+
+I'm gonna pause on something Dan said about the terms of service for Anthropic, because I think it's it hasn't been true in the past. That's kind of a recent change, but Anthropic recently allowed you to use your subscription in more places. They've been pretty guarded about that before. But to Dan's point that if you're doing it for internal tooling and not selling it to somebody, the terms are more permissive for being able to do this type of thing.
+
+**Dan Fessler** (58:00)
+
+Yeah. And I don't think a ChatGPT or Codex is as permissive as Anthropic is about it.
+
+**Matt Diebolt** (58:07)
+
+I don't know.
+
+**Jeff Lindsay** (58:08)
+
+Yeah, and the because I was using Opus 5.5 through VS Code in a way where it needed to use an API key and so it was going through metered billing and so it ended up being way more expensive. And I didn't really realize, I have a subscription. And so, I didn't and I was paying for whatever it is, ultra or whatever.
+
+And I had no idea how many how many credits I actually am not using because I'd never pushed it. But once I did, I'm like, holy shit, I really like I've been wasting money because they give you so much.
+
+**Dan Fessler** (58:48)
+
+It's hyper subsidized. It's insane.
+
+**Matt Diebolt** (58:50)
+
+I mean, yeah, is Opus 5.5 at some of the different effort levels, like medium and high and stuff, you can go really far with that. They give you quite a lot of usage and those subscription plans.
+
+**Jeff Lindsay** (59:01)
+
+So I, obviously this is the coolest stuff. This is the kind of stuff I, I think why I really wanted to talk to you first. But what is your other, Trellis, for example. What's the how what's your kind of agentic? Is it the standard, are you are you using just Claude Code in a terminal or what does that look like?
+
+**Matt Diebolt** (59:28)
+
+Yeah, 'cause I think this node editor is super interesting and something the developers that Jeff and I, are connected with this will be completely foreign to them. But bring to something that they do day in, day out. What are you could do doing for development? Yeah.
+
+**Dan Fessler** (59:42)
+
+The truth is, depending on what I'm working on, I have completely different approaches to how I use AI in development. So at work, it is very much more I am way well more aware of the code that's being written because we have to review it. On one hand, we've transformed how we use AI to write code, but we haven't really come to terms with the fact that we also need to change the way that we review code. So what happens is we have massive amounts of code that's going through the pipeline, but we're still reviewing it as though a human wrote every single line and it's clogging the pipeline and it's being quite a big burden. But either way, much more awareness of the of the code at Roblox. And most of the way that my time spent at Roblox is currently in creating tools and using tools to help me understand that massive amount of code better and quicker.
+
+So when I get a PR review, I have a tooling that breaks down a PR in terms of its architecture, gives me all these diagrams, writes things in terms that I can understand and it all this different stuff, all for the purpose of me being able to more confidently answer and more quickly, is this good code or is this not? Because it has to be that way.
+
+**Jeff Lindsay** (1:00:55)
+
+When you're building that tooling, is that does that start the same way as, the game editor where it's just a page with a chat that can edit itself?
+
+**Dan Fessler** (1:01:04)
+
+No, that's a more recent thing, this integrated chat stuff. And I am starting to do more of that at work. Like I said, I've been making my own agentic harness that is connected to my notes system. And that I'm doing that way. But for much of the stuff of doing code panel reviews or doing architecture breakdowns and stuff like that, those are mostly just been skills that we develop and it creates HTML documents that we can interact with and stuff like that.
+
+**Jeff Lindsay** (1:01:31)
+
+Are you so what interface are you using to engage with the agent? Just the web? Mm-hmm.
+
+**Dan Fessler** (1:01:36)
+
+We're we're limited to what we can use, which at our company is Claude Code and Cursor.
+
+**Jeff Lindsay** (1:01:44)
+
+Mm-hmm. So then is that are you using the web interface or are you using Claude Code in the terminal?
+
+**Dan Fessler** (1:01:50)
+
+I've been a Cursor guy primarily. Just using the IDE. But like I said, more recently, now that I have my own agentic harness, that's what I'm using every day. I don't even look at Cursor anymore, which is interesting. So anyway, that's how I work at Roblox. And then I show you how to when I'm working on my own game engine, I'm doing what I showed you earlier. But for Trellis, that was much more of an exploration of hey, I'm gonna use a language that I've never used before. I'm gonna be implementing this in Swift. And I don't want to it's an exploration of just the more vibe coding approach.
+
+**Matt Diebolt** (1:02:23)
+
+You don't care to look at the code. You're kind of drawing this distinction around does the code have to be good enough to scale to a hundred million users, right? Or whatever, Roblox has. And then versus your own personal stuff, you have, very clear verification steps at this node graph and presumably with the CHLA stuff too.
+
+**Dan Fessler** (1:02:40)
+
+Yeah, that's right. And with the with the Trellis window manager stuff, it's mostly been me not looking at the code, but understanding the architecture. Talking a lot with the agent to understand how is it actually accomplishing the things that it's doing.
+
+**Jeff Lindsay** (1:02:54)
+
+And is that with Cursor?
+
+**Dan Fessler** (1:02:56)
+
+And that is with Claude Code Desktop, is what I primarily use for that. Yeah.
+
+**Jeff Lindsay** (1:03:02)
+
+Which I haven't used yet. I is that just kinda like the web interface as a desktop native app or, web based or...
+
+**Dan Fessler** (1:03:08)
+
+I haven't used the web interface, so I don't know, but I would imagine maybe.
+
+**Matt Diebolt** (1:03:12)
+
+They're pretty similar, yeah. Have you ever have you messed with any of the Codex duplex chat stuff where you're like having a conversation with the agent to understand the code?
+
+**Dan Fessler** (1:03:20)
+
+What like a voice conversation? No, dude.
+
+**Matt Diebolt** (1:03:22)
+
+Voice back and forth. Yeah, we're talking now. Yeah.
+
+**Dan Fessler** (1:03:25)
+
+The moment that my wife makes fun of me all the time, because the moment that I use my voice to talk to an agent, I completely freeze up and I stutter and I can't find the right words. I hate I know some people that are really confident with that and that unlocks a whole lot for them. I cannot do that. Absolutely no way.
+
+**Matt Diebolt** (1:03:41)
+
+Yeah, it's been really interesting. I'm very self conscious about this too. I'm like in a basement right now recording, like making sure that nobody else can hear us. But I think I...
+
+**Dan Fessler** (1:03:49)
+
+Have you been using it? Have you been trying voice based development?
+
+**Matt Diebolt** (1:03:53)
+
+Have a coworker that does it to understand the architecture of a change in the code base. He'll you'll you know get some massive PR and ask a bunch of questions about how it's designed, performance characteristics, how you might roll it out, that type stuff.
+
+**Jeff Lindsay** (1:04:07)
+
+By voice?
+
+**Matt Diebolt** (1:04:08)
+
+Yeah, by voice. And then so the ChatGPT thing is, you full duplex, like fast turnaround, low latency in terms of not perfect, it's very still artificial, and you're talking to a robot, but you're talking at a similar cadence to the cadence we're talking.
+
+**Dan Fessler** (1:04:24)
+
+Yeah, the thing that really bothers me is because I hesitate and I stutter and I freeze when I talk to an agent, some of these agents mimic back my mannerisms back to me and that it feels like it's mocking me. I'm like it's the worst. I hate it. I hate it so much.
+
+**Jeff Lindsay** (1:04:44)
+
+Yeah, I use the voice stuff a little. And I guess I haven't had the problem as much, but I'll go and then just pause and just and sometimes it'll think I'm done and start responding and I'm like, no, stop. So that can be annoying. So yeah, just but I do find it, it's like I can do it on my phone and I can be pacing around.
+
+'cause I'm just gonna be thinking in my head and so it's really cool that I can just ask a question while I'm thinking, have it validate something or look something up.
+
+**Matt Diebolt** (1:05:22)
+
+I found it kinda liberating to just be able to take a voice note, talk to the agent, you're out on a walk, have a young baby and pushing him in the carriage, right? Out on a walk and then still have a creative pursuit, something going in the background and talking back and forth to understand it, yeah.
+
+**Dan Fessler** (1:05:37)
+
+I'll tell you, I don't I don't know how people do that. I see people do this where they just have agents running 24/7. I have a coworker who has four maxed out $200 a month Claude subscriptions. I cannot get through a single Claude subscription. It's it I've gotten close two times, and he's manages to max out four of them. And he just has them running 24/7. And I don't know how he does it. And the reason why.
+
+**Jeff Lindsay** (1:06:03)
+
+Token maxing.
+
+**Dan Fessler** (1:06:05)
+
+Well, here's what I don't understand about it is I understand that you can technically do that. What I don't understand is how you can do that without losing the parts you care about. Like what's the point of it if it's making all of the decisions? At some point there's stuff that you care about and if it's doing all of it, it's like, what's left for you, the human?
+
+**Matt Diebolt** (1:06:30)
+
+Yeah, I think this is a really interesting point. There's the spectrum that I was talking about earlier, which is I guess maybe token maxing way over here and never touched AI over here. And I think there's some part that you're getting at here around value, right? If you're maxed out on the tokens here, are you producing the same amount of value? Because actually the thing, this workflow you're talking about here is pretty far along this spectrum. This is pretty AI-pilled, very future thinking creative here. And there's still somebody that you know that's doing like 10x the number of tokens in this workflow, right?
+
+**Dan Fessler** (1:06:59)
+
+Yep. Yep.
+
+**Jeff Lindsay** (1:07:01)
+
+But it's it could be because I mean I'm guessing that you're getting more value... Maybe that's not the right way to put it, but I wanna say like more dense value out of your system than yeah, yeah, than...
+
+**Matt Diebolt** (1:07:18)
+
+Value per token or something like this. Yeah.
+
+**Jeff Lindsay** (1:07:20)
+
+What they're getting? Because who I mean, it's like how are they even validating the value of what's do you...
+
+**Dan Fessler** (1:07:26)
+
+Yeah. I don't know. I don't know. Like I said, I don't get it.
+
+**Jeff Lindsay** (1:07:29)
+
+Do you happen to know like what they have it doing?
+
+**Dan Fessler** (1:07:33)
+
+The coworker I'm talking about mostly does it indie games. And he's doing stuff like I'll give one example of a task that he told me about where he's like, I want to be able to make my pixel art look like it wasn't AI generated. So he sent it on this deep research path to be able to use, Stable Diffusion and using ComfyUI to and have it go in an agentic loop to try to match the quality level of some reference image.
+
+And I think part of the reason why it's looping for so long is because that's kind of an impossible task because it requires taste and expertise. And he's asking an agent to try to invent that for him. So to your point, I think it's wasting the value per token is just insane, the ratio on that specific task. But I'll tell you a lot of my time has been spent on this idea that I've kind of summarized as you it... Agents allow you AI allows you to scale labor, but not care. You still cannot scale your care. And it and for the first time in history, we've this has never been possible before. We never had to worry about the idea. I think slop is produced when the decisions you're making is outpacing the care put into them. It's not if you use AI or not, it's if you allow it to outpace your care.
+
+And that never used to be possible. We never had to worry about this idea that you can make a decision without caring about that decision. And now it's so easy. It's like candy. It's like crack that you could just do that. And it's so easy to fall into that. And I think about constantly how do I best leverage AI without giving up the care that I'm putting into the things that I'm making.
+
+**Matt Diebolt** (1:09:21)
+
+I've heard this described, it's little different what than what you're saying, but as attention is unchanged, human attention is unchanged, right? That you only have so much that you can dedicate to making a decision. And then even from a market's perspective, that your customers' attention is unchanged too. It's like even if the volume of software, games, whatever being produced is, exponential, they're not changing their consumption very much.
+
+**Jeff Lindsay** (1:09:48)
+
+Yeah, I mean you have to have the time to if you do care review the work or whatever and it's like that takes attention. And you only have a limited amount. It's not even time, it's like it's kind of 'cause you can be burnt out and just be like, I can't you know.
+
+**Dan Fessler** (1:10:08)
+
+I mean, you mentioned earlier you responded to a tweet of mine about Trellis. I had posted, I'm looking for a collaborator on Trellis. And, I gave you a simple answer that, hey, I still have a day job, I have a family, and I have a limited amount of hours, aside from the from the time that I put into those two things. And it the amount of the response that I have is not a lot, it's not a huge amount. I have a bunch of people that have download it, it's amazing and they love it and it's cool. But now I have support emails coming in and bugs and just things that I need to do from a business perspective that I have much more limited time on. And I have all these other projects that I'm showing you that I also want to put my time into. And care is the most limited resource I have. I used to say it was time, and that's still true, but I think it's like it really amounts to care. And so anyway, the simple answer is that I have these other obligations that I'm doing. But the more nuanced answer is that it's never been more easy to explore every possible idea that you've ever had in your lifetime. And it's dangerous because you can't do them all because you all you only have so much care to actually do them. Let alone market them, if you want to commercialize it. That is just as difficult as making the thing. And I was a fool enough to market Trellis instead of just open source it.
+
+**Matt Diebolt** (1:11:38)
+
+Fool. But I think you had this experience where you made a compelling prototype of a thing that you wanted from your brain and people are Cool, I want that. Or can I get it? And you're like, okay, I'll make it and then the process of having other people use it, like changing it to refine it, like that's the thing that takes, your time, your care, your attention.
+
+**Dan Fessler** (1:11:57)
+
+Yeah. And by the way, I think my fear was unfounded. The fact that I pushed myself so hard to release Trellis. Part of the fear was, well, man, anybody with a Claude subscription can do this. Now that they have the idea that I've given out there, it's gonna get cloned instantly. And for a large set of ideas, that is true. That it, I never used to have to worry about that. I thought people were foolish to protect their ideas because it was always about the execution. And now execution so much cheaper now. And there are certainly instances, like you mentioned the wire ties that I added to my graph. That was a really interesting example where an idea spread memetically. Like there were like 50 billion people that suddenly they saw that one concept and then it's integrated in every single nodes and wires app instantly overnight. And that's because that idea was simple enough to execute. It didn't take a lot of expertise to be able to do. But it Trellis, on the other hand, is complicated enough that people can't just vibe code it. I got a lot of people threatening me. It's like, oh man, this I'll just tell Claude to replicate this. Nobody has, because it's way too nuanced and complicated to just if you don't care about it, you have to care a lot about the problem enough to actually follow through. And a single Claude prompt, can't get you there.
+
+**Jeff Lindsay** (1:13:24)
+
+Are so are you using AI and life stuff? Yeah, some people have it helping with chores, household stuff.
+
+**Matt Diebolt** (1:13:34)
+
+Groceries, yeah.
+
+**Dan Fessler** (1:13:35)
+
+Yeah. Yes. Not as full fledged as I do with my projects, but it is coming up, more and more. Planning vacations, filing taxes. Recently I made a tool to help me budget better. And one of my the things that I hate about budgeting, I just wanna know where I spend my money. And for some reason with all of today's technology, we cannot I wish my bank statement told me exactly what I spent my money on. Instead it doesn't. It gives you these crap like the very cryptic, symbols that represent something that you don't know. So anyway, I made a tool that cross-referenced my purchases against my email receipts and then could break down where I'm spending my money and where I'm wasting money and stuff like that. So yeah, I mean it's super useful in pretty much everything that you can think of to use it for. But it I don't know. I probably should be using it more.
+
+Do you guys use it for life stuff too?
+
+**Matt Diebolt** (1:14:38)
+
+Not nearly as much as for work. I was I was wondering if there's a difference in how you use it for your personal stuff versus work. I mean I messed around with Muse when it came out
+
+**Dan Fessler** (1:14:47)
+
+Well, I mean, but I think those two things are not separate. Using code to solve life problems is absolutely, a thing you can do. The fact that I made a budgeting app, another app that I've been making is a to do app.
+
+**Jeff Lindsay** (1:15:01)
+
+But you but you have to care enough to think about how you'd frame the problem and solve the problem. You know. It's hard to just even get in the habit of being like, Oh, I could use AI for this, for things that you aren't normally already doing.
+
+**Dan Fessler** (1:15:19)
+
+Yeah, I find that interesting. I've been getting another tangent. My dad is a serial entrepreneur my entire life since I can remember, he's doing some business or another. And he always has come to me knowing that I can code, saying, Oh, Daniel, please help me make this thing for that I need. And, I there have been several times where I did it for him. And he never has had the funding to be able to hire a real engineer. So it's always, me and trying to help out. And now there's this magical tool that can do everything that he wants that he used to hope that I would help him for. And no matter how hard I try, I can't get him to use it. He has this magic genie doing everything he wants. And he just doesn't use it. And it's it that's a recurring theme. There's so many people in my life that are not engineers, that just they have uses for it. They recognize that it could be useful, but for whatever reason can't just don't use it. Like another example is my wife's flower business. Like I try to set up this website for her in a way that she can iterate on it with an AI. But in practice, what has happened is she just asked me to talk to the AI. So it hasn't really helped that much.
+
+**Jeff Lindsay** (1:16:39)
+
+Yeah, so yeah, that's you know. 'Cause I can understand oh learning to program or or even like here's a tool because it's like, Oh, I have to learn a thing. But this magic thing that you can just talk to, I mean, maybe it's just not believing that's what the experience is, yeah.
+
+**Matt Diebolt** (1:16:59)
+
+Is that easy? Yeah. Huh.
+
+**Dan Fessler** (1:17:02)
+
+Yeah, I think there's part of that, that it's not believing or no or I think engineers are just more attuned to this idea that, oh, there can be a solution to this problem. Most people don't think in terms of that. But then there's also this other layer where we tend to think, oh, it's so easy. You just ask it in natural language. You don't have to know anything.
+
+But then when I when my wife was watching me prompt, the AI, it's like, what does that mean? What is a hamburger menu? What is, all these terms and stuff that we take for granted that we don't think is anything special is Yeah. Yeah.
+
+**Matt Diebolt** (1:17:36)
+
+It's like knowledge about vocabulary. Yeah. I think there's both sides of it. I there's what your wife experienced where you were using you were doing some type of jargon she didn't understand. And then we installed Claude Tag in our Slack channel for work. And there's all these business questions. Hey, does the product do X, Y, and Z? How does work in these cases? And before it would just be like, well, somebody'd have to go look through the code base or talk to the agent to ask. But now in Slack, it's like, hey, how does the code work?
+
+And just have it in this thread and they see one simple sentence and it's kind of changed people's behavior where they really understand, oh, it's just that's all they're doing is just asking that one question.
+
+**Dan Fessler** (1:18:12)
+
+Mm-hmm. Yeah. That actually leads me to a question that I have for you guys. Is that it internally there's been a lot of friction about how much AI should be used for different purposes, such as writing documentation or writing PR descriptions. And there's this sentiment I'm just am I even necessary in this loop? I'm just reading what this other agent's output it and then I'm using my agent to interpret it and write another response that their agent is gonna use, and so on. I'm curious what you your guys' perspective is because you have had a both a lot more experience in this field than I have of where the responsibilities of the human ends and the agent begins.
+
+**Matt Diebolt** (1:19:00)
+
+You go first, Jeff.
+
+**Jeff Lindsay** (1:19:04)
+
+I'm trying to figure that out. I mean, I've only recently really leaned into such a agentic development workflow where I'm not it's more like I'm looking at design proposals and I'm thinking about the process more than the code. I mean I know what the code is doing architecturally, but I'm not looking at it like I used to. But then it gets into, just today someone submitted an issue on a project. And I'm just starting to hand more and more off to Claude. I'm like, hey, fix this issue. And it's like, do you want me to reply to them too? And I'm like, maybe. So that's I'm still figuring it out. I still try and be where, where someone expects a human to be a human. I don't know. That's another reason why I'm doing this doing this podcast.
+
+**Matt Diebolt** (1:20:03)
+
+Yeah, think I think it's in flux right now. I think there's probably something that's not going to be the way we communicate going forward. But I think some categories of work, it's like intended agent to agent. The human is never intended to be involved. And then there's this middle ground where somebody asks an agent for something and then kind of edits it, but pastes most of it to you. And that's just infuriating to me when somebody sends me like this big wall of Claude text.
+
+And so for some of those things, like what Jeff was saying, you expect a human, like I'm actually pretty angry if somebody sends me like one of these things just as a paste. And try and really, hey, if I'm asking you a question, I want you to respond to me. But there are categories of just machine generated documents that are meant to be passed around between the agents. And I think there probably is a distinction we're gonna develop around who is the intended audience for this. Cause I mean, I think some of the stuff we'd use agent documents for a lot is design document, architectural review, diagramming, understanding performance characteristics of this system versus the other. And I don't I'm not upset reading the, 10 pages of AI text from that. But if somebody writes me like, hey, here's this bug repro and here's what I think the cause is, and it's just like this wall of Claude. I could I could have done that. I don't need you for this.
+
+**Dan Fessler** (1:21:22)
+
+Yeah, I think my perspective has changed a little bit over time on this, is that I used to handwrite a lot of things. And it's true that Claude writing is or whatever model is horrendous to read. It is overly verbose. It tends to use terms in a way that it assumes that you know what these terms are, it's saying in them so confidently. And then you're like, wait, what does a row mean in this context? You love using the term row. It can mean anything, like all the stupid stuff.
+
+**Matt Diebolt** (1:21:49)
+
+What does load bearing mean?
+
+**Dan Fessler** (1:21:51)
+
+Right. And it and it's infuriating. But I had this realization at some point where so I was writing my own PR descriptions and stuff like that. And then I realized, wait a second. The it is a better world to exist in an overly verbose, Claude-written PR description than the world that we existed in before where it was underwritten and underspecified and was left to you. So basically the realization is this. It is it is not for you to read. It is for the agent to read, and then you it can synthesize it to you. And that's and I think that's how everybody is actually using it. And the more that you embrace that, the more I found value in it. And in fact, I'm actually grateful. If somebody has a bunch of overly verbose document, my immediate reaction now is that, thank goodness that the agent has that context already that it doesn't have to go fish for itself. And then I can go and ask it, whatever information that I want out of it.
+
+**Matt Diebolt** (1:22:55)
+
+Yeah, I've heard this described in open source as well, the agent is going to be much more reliable and follow the, ticket format much more than any human ever would. And so in some ways, I think what you're saying is hey, it's consistent and it's nice that it's consistent. It's like there's value in that. And then there's another area. I mean, you work at a much, much larger organization than I do. And so the code review and throughput is way different. I've been trying to spend a lot of time minimizing the things that are not valuable to the customer or the area where I can do we need a PR and a review for this at all? Is it high risk? Is it touching anything that, well I'm obviously if we're gonna change some database architecture or the performance characteristics of the application, we're gonna be really hands on with it. But moving UI element, changing the color or something like this, some these just go straight to production.
+
+**Dan Fessler** (1:23:49)
+
+Yeah, Roblox is a completely different beast. It's so bad that you literally every line of code must be wrapped in a flag. There's no winging it.
+
+**Matt Diebolt** (1:23:59)
+
+And that's and that's tenable now too. But like that would have been so tedious to do writing the flags by hand, but AI is quite good at that.
+
+**Jeff Lindsay** (1:24:09)
+
+I've been trying to figure out the workflow now of this agentic development process and this proposal or design doc kind of workflow has been pretty great. But it's and it's something I've always wanted to do for an open source project just because it sort of is it helps me put my design thinking out there so that other people could in theory provide feedback and stuff. I usually just do everything in my head and then so I've always wanted to do that, but it's so much work, to do it. But now it's sort of like that's automated too.
+
+I mean you can kind of still go overboard and make it, too much too much process or whatever. But I can even then use AI to sort of figure out how could let's iterate on the this process and...
+
+**Matt Diebolt** (1:25:04)
+
+Yeah, one of your Plan 9 projects had some, text website styled in the early internet style and it was like Jeff Lindsay and then an annotation that's like an AI did the work, but this isn't from Jeff's brain.
+
+**Jeff Lindsay** (1:25:17)
+
+Yeah, I it's inspired by the producer mark, in credits. The movies will have the producer credit, they'll have their name and then it'll usually say PGA, which is I think Producers Guild of America or something, but it's a certification that the guild has certified that this producer actually had majority producer duties on this movie, and decision making. And I thought that was really interesting. So, I had the problem of well, basically it was putting my name on stuff. I'd make a design it'd make it write a design doc and then put my name on it, and I'm like, well, but I didn't really like write this. And so is there a way that I can kind of indicate that this was sort of done with AI assistance? But I, through my direction and I am taking ownership, like I'm accountable for it. So I just came up with a bunch of random stuff, ended up with HDA for human direction and accountability.
+
+**Matt Diebolt** (1:26:21)
+
+This is something you borrowed from film but doesn't exist elsewhere, right? 'Cause I tried to look this up on the internet. I did try to look it up on the internet, I couldn't figure out the source and it's you, I guess.
+
+**Jeff Lindsay** (1:26:30)
+
+As far as I know. Yeah, yeah. Yeah. That's why I put I'll use the either a link a link or an abbreviation markup that so that you can hover it and see what the hell does HDA mean. And it doesn't have to be HDA, it's really just the idea and I kinda even worked it into the proposal workflow and it's almost like too much process now because I'm like going so fast, but I would have to it would be signing and it's like, I have to do that manually because it means that I've actually read the thing and I don't wanna implement some it's like figuring out what that means. But it was actually more for documents, the whole giving someone a document. I a couple of times. It's it is very you have a conversation about something in chat, just in the web interface or whatever. And you wanna share that with somebody for whatever reason, it's like you can share the conversation, but you don't really like they don't wanna I wouldn't want to go through read the, just summarize it for me or tell me. And so I think even with documentation that's made for other people to consume it's it can because it's so easy to generate that it's it almost feels kind of rude to give somebody a generated doc to read. And so it was almost like a way of me saying like, yes, I read this, and now you can too. I put care into this for you to consume is kind of the other kind of indicator for that.
+
+**Dan Fessler** (1:28:02)
+
+I kinda wonder, I used to put a lot of concern over attribution when AI agents started to become more and more of a thing. And now I put very little into that concern one way or the other. I know that some people say, Oh, they say this was completely human made, human, human, human, or this was like they emphasize the fact that they use AI. And these days I just don't even bother specifying. And I feel like that's where the world is heading, where it's just the assumption of the that's the status quo, that it's just become more of a tool. But you're right that there is some, there still needs to be, you use my word that I love so much, care. There needs to be some signing that care was put into this for you to know the value of how much care you should put into it as well, if that makes sense.
+
+**Jeff Lindsay** (1:28:56)
+
+Yeah. Yeah, exactly. So I don't know. I it's not like I'm not making a website for it, but I'm using it at least for me and then, people can do their own variation of it if they wanna try. But this was pretty cool.
+
+**Matt Diebolt** (1:29:16)
+
+About as great as I could have expected. Yeah.
+
+**Jeff Lindsay** (1:29:18)
+
+Yeah, thank you for sharing. I mean there's probably more but maybe we can...
+
+**Dan Fessler** (1:29:24)
+
+No, no, that's funny. I feel bad because I ranted so much. I've had so many things just consuming my mind and I and I would have loved to hear a lot more about your guys's AI use. And I feel like I dominated a lot of that discussion there. So I...
+
+**Matt Diebolt** (1:29:38)
+
+We invited you in particular on the first one just because you have a different perspective than a lot of the people that we would interact with. I think a lot of the people probably would do traditional software engineering stuff and you have just this wealth of really creative ideas around tooling and I mean you're bringing this kind of hybrid perspective of artist and developer, right?
+
+**Dan Fessler** (1:29:58)
+
+Yeah, yeah. So it definitely I would love to, do this again sometime. I think there's so much more to be said and thanks for inviting me.
+
+**Matt Diebolt** (1:30:06)
+
+Yeah, when Opus Six comes out, right?
+
+**Jeff Lindsay** (1:30:08)
+
+Yeah, I mean that's a this is man, there's so much to talk about, so we'll definitely have to have another.
+
+**Dan Fessler** (1:30:15)
+
+Cool. I look forward to listening to the next one. Thanks, guys.
+
+**Matt Diebolt** (1:30:18)
+
+Great. It's good to talk to you, Dan.
+
+**Jeff Lindsay** (1:30:20)
+
+Cool.
+
+**Dan Fessler** (1:30:21)
+
+Yeah, likewise.
 
 -- 
 https://progrium.xyz/logs/2026/12-08
