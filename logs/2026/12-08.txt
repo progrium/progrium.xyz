@@ -1,0 +1,23 @@
+🎙️ Dan Fessler on bespoke tools, agentic node graphs, and scaling care
+2026-12-08 · video · https://www.youtube.com/watch?v=SkRd0X1CwIc
+
+Matt Diebolt and I started recording conversations with people about how they actually use AI. We're not talking about the discourse. We want the real workflows, anywhere on the spectrum from never touched it to four maxed-out Claude subscriptions running around the clock. It moves so fast that whatever anyone is doing today will be different next month, so these are meant as snapshots in time.
+
+Our first guest is Dan Fessler, an artist turned engineer we know from the Hacker Dojo and SuperHappyDevHouse days. He recently made a splash with Trellis, a fractal window manager for macOS. People who make tools are my favorite people, and Dan showed us a lot of tools.
+
+A few things that stuck with me:
+
+**Agentic bootstrapping.** Dan started a game with nothing but an embedded agent chat and the ability to hot reload its own environment. Everything else, like the inspector, the room editor, and in-context drawing, got added when he needed it. It doesn't look like yet another Unity clone because it was only ever built for what he needed. His takeaway is that software, or at least its components, may not be as shareable as we assumed. That's okay, and this idea is very much my jam.
+
+**Nodalus.** This is a node graph tool with no predefined nodes. The agent writes each node, and some nodes are agents themselves. He walked through a 2.5D art pipeline built from nodes he asked for as he went: isometric grids fed to image generation as context, self-critique loops, a node for painting part masks, depth estimation, and a little box-modeling node. Then he showed the same tool running a PR through a panel of specialist reviewers, with a graph that can be called as a skill from any repo. It's a very general tool used for very bespoke work. He also realized that nodes can be MCP tools. He made a node for himself to paint segments, then handed an agent the same tools in a loop to check its own work.
+
+**Domain expertise still matters.** If you know the vocabulary of a field, you can vibe code things that someone without it can't. AI can switch your brain off or teach it, and the difference is just what you ask of it.
+
+**Care is what doesn't scale.** Dan's coworker maxes out four subscriptions while Dan can barely get through one, and he doesn't understand how you do that without losing the parts you care about. AI lets you make decisions without caring about them, which is the new failure mode. He also found that his fear of Trellis being cloned overnight was unfounded, because the refining part still takes time and care.
+
+We also talked about Roblox dogfooding its own engine for its front end, everyone there building their own agentic harnesses, the bottleneck of reviewing AI-written code, voice-driven agents, and the HDA ("human direction and accountability") mark I've been putting on AI-assisted docs, which I borrowed from the PGA mark in film producer credits. Dan's take was that the label matters less than some signal that care went into the thing.
+
+Big thanks to Dan. We'd love to do this again.
+
+-- 
+https://progrium.xyz/logs/2026/12-08

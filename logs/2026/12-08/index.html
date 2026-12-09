@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Dan Fessler on bespoke tools, agentic node graphs, and scaling care · progrium</title>
+    <meta name="description" content="Matt Diebolt and I started recording conversations with people about how they actually use AI…"/>
+    <script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+    <link rel="preload" href="/_assets/fonts/Recursive.woff2" as="font" type="font/woff2" crossorigin="anonymous"/>
+    <link rel="stylesheet" href="/_assets/style.css"/>
+    <script src="/_assets/site.js" defer></script>
+    <link rel="icon" href="/_assets/glider.svg"/>
+    <link rel="alternate" type="application/rss+xml" title="progrium.xyz: everything" href="/feed.xml"/>
+    <link rel="alternate" type="application/rss+xml" title="progrium.xyz: articles" href="/articles/feed.xml"/>
+    <link rel="alternate" type="application/rss+xml" title="progrium.xyz: logs" href="/logs/feed.xml"/>
+    <link rel="alternate" type="text/plain" href="/logs/2026/12-08.txt"/>
+    <link rel="canonical" href="https://progrium.xyz/logs/2026/12-08"/>
+    <meta property="og:site_name" content="progrium.xyz"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:title" content="Dan Fessler on bespoke tools, agentic node graphs, and scaling care"/>
+    <meta property="og:description" content="Matt Diebolt and I started recording conversations with people about how they actually use AI…"/>
+    <meta property="og:url" content="https://progrium.xyz/logs/2026/12-08"/>
+    <meta name="twitter:card" content="summary_large_image"/>
+    <meta name="twitter:creator" content="@progrium"/>
+    <meta property="og:image" content="https://progrium.xyz/logs/2026/12-08.card.png"/>
+    <meta property="og:image:width" content="1200"/>
+    <meta property="og:image:height" content="630"/>
+    <meta property="article:published_time" content="2026-12-08T00:00:00Z"/>
+    <script>
+      window.op=window.op||function(){var n=[];return new Proxy(function(){arguments.length&&n.push([].slice.call(arguments))},{get:function(t,r){return"q"===r?n:function(){n.push([r].concat([].slice.call(arguments)))}} ,has:function(t,r){return"q"===r}}) }();
+      window.op('init', {
+      clientId: '3d352d3c-32fd-4fc2-b5a7-a79320e8cd9b',
+      trackScreenViews: true,
+      trackOutgoingLinks: true,
+      trackAttributes: true,
+      });
+    </script>
+    <script src="https://openpanel.dev/op1.js" defer async></script>
+  </head>
+  <body>
+    <div class="site">
+      <header class="head">
+        <svg class="mark" viewBox="8 8 124 124" aria-hidden="true">
+          <path stroke-width="122" stroke-dasharray="2,38" d="m9,70h122M70,9v122"></path>
+          <path stroke-width="33" stroke-linecap="round" d="m70,30h0m40,40h0m-80,40v0m40,0h0m40,0h0"></path>
+        </svg>
+        <a class="wordmark" href="/">progrium</a><span class="who">Jeff Lindsay</span>
+        <nav class="nav" aria-label="Site"><a href="/articles">articles</a><a href="/logs" aria-current="page">logs</a><a href="/projects">projects</a><a href="/about">about</a></nav>
+      </header>
+      <main>
+        <article class="post logpost e-video">
+          <div class="byline"><time datetime="2026-12-08">2026-12-08</time> · video · <span class="tags"><a href="/tags/podcast">podcast</a><a href="/tags/ai">ai</a><a href="/tags/tools">tools</a><a href="/tags/gamedev">gamedev</a><a href="/tags/hackerdojo">hackerdojo</a></span></div>
+          <h1 class="link-h"><span class="emoji" aria-hidden="true">🎙️</span> <a href="https://www.youtube.com/watch?v=SkRd0X1CwIc">Dan Fessler on bespoke tools, agentic node graphs, and scaling care ↗</a> <span class="src">youtube.com</span></h1>
+          <a class="vid" href="https://www.youtube.com/watch?v=SkRd0X1CwIc" data-yt="SkRd0X1CwIc" data-title="Dan Fessler on bespoke tools, agentic node graphs, and scaling care" aria-label="Play video: Dan Fessler on bespoke tools, agentic node graphs, and scaling care"><span class="play" aria-hidden="true"></span><span class="vt">Dan Fessler on bespoke tools, agentic node graphs, and scaling care</span><span class="vs">youtube · loads when you press play</span></a>
+          <div class="e-body">
+            <p>Matt Diebolt and I started recording conversations with people about how they actually use AI. We're not talking about the discourse. We want the real workflows, anywhere on the spectrum from never touched it to four maxed-out Claude subscriptions running around the clock. It moves so fast that whatever anyone is doing today will be different next month, so these are meant as snapshots in time.</p>
+            <p>Our first guest is Dan Fessler, an artist turned engineer we know from the Hacker Dojo and SuperHappyDevHouse days. He recently made a splash with Trellis, a fractal window manager for macOS. People who make tools are my favorite people, and Dan showed us a lot of tools.</p>
+            <p>A few things that stuck with me:</p>
+            <p><strong>Agentic bootstrapping.</strong> Dan started a game with nothing but an embedded agent chat and the ability to hot reload its own environment. Everything else, like the inspector, the room editor, and in-context drawing, got added when he needed it. It doesn't look like yet another Unity clone because it was only ever built for what he needed. His takeaway is that software, or at least its components, may not be as shareable as we assumed. That's okay, and this idea is very much my jam.</p>
+            <p><strong>Nodalus.</strong> This is a node graph tool with no predefined nodes. The agent writes each node, and some nodes are agents themselves. He walked through a 2.5D art pipeline built from nodes he asked for as he went: isometric grids fed to image generation as context, self-critique loops, a node for painting part masks, depth estimation, and a little box-modeling node. Then he showed the same tool running a PR through a panel of specialist reviewers, with a graph that can be called as a skill from any repo. It's a very general tool used for very bespoke work. He also realized that nodes can be MCP tools. He made a node for himself to paint segments, then handed an agent the same tools in a loop to check its own work.</p>
+            <p><strong>Domain expertise still matters.</strong> If you know the vocabulary of a field, you can vibe code things that someone without it can't. AI can switch your brain off or teach it, and the difference is just what you ask of it.</p>
+            <p><strong>Care is what doesn't scale.</strong> Dan's coworker maxes out four subscriptions while Dan can barely get through one, and he doesn't understand how you do that without losing the parts you care about. AI lets you make decisions without caring about them, which is the new failure mode. He also found that his fear of Trellis being cloned overnight was unfounded, because the refining part still takes time and care.</p>
+            <p>We also talked about Roblox dogfooding its own engine for its front end, everyone there building their own agentic harnesses, the bottleneck of reviewing AI-written code, voice-driven agents, and the HDA (&quot;human direction and accountability&quot;) mark I've been putting on AI-assisted docs, which I borrowed from the PGA mark in film producer credits. Dan's take was that the label matters less than some signal that care went into the thing.</p>
+            <p>Big thanks to Dan. We'd love to do this again.</p>
+          </div>
+          <div class="reply-row"><span></span><a class="backlinks" href="/logs/2026/12">all of December 2026</a></div>
+          <nav class="prevnext" aria-label="More logs"><a href="/logs/2026/12-04" class="prev"><span class="pn-k">← previous · Dec 04</span>🔀 Hyper 9 devlog: Running anything on anything</a></nav>
+        </article>
+      </main>
+      <footer class="foot"><span>[ <a href="/logs/2026/12-08.txt" title="this page as plain text">txt</a> · <a href="/feeds" title="feeds">rss</a> · <a href="https://github.com/progrium/progrium.xyz/blob/main/logs/2026/12-08.md" title="this page&#39;s source on GitHub">edit</a> ]</span><span class="elsewhere"><a href="/newsletter"><strong>newsletter</strong></a><a href="https://github.com/progrium">github</a><a href="https://mas.to/@progrium">mastodon</a><a href="https://bsky.app/profile/progrium.bsky.social">bsky</a><a href="https://x.com/progrium">x</a></span><span class="tended"><span class="keys"><button type="button" class="key small" id="modekey" aria-label="switch between light and dark">◐ <span class="mk-l">dark</span></button><button type="button" class="key small" id="bootkey" title="boot 9/ux: browse this site as files (reload to exit)">🖥️ boot 9/ux</button></span><span>last tended 2026-12-09 · <span class="built">built with <a href="https://progrium.github.io/taragen/">taragen</a></span></span></span></footer>
+    </div>
+  </body>
+</html>
