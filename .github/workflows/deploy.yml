@@ -20,10 +20,12 @@ jobs:
           check-latest: true
 
       - name: Install Taragen
-        # Fetch from GitHub, not the module proxy, which can serve a stale
-        # commit for @main for a while after a push.
+        # Fetch taragen from GitHub, not the module proxy, which can serve a
+        # stale commit for @main for a while after a push. Its dependencies
+        # still come through the proxy, so an outage at a vanity host like
+        # gopkg.in doesn't break the build.
         env:
-          GOPROXY: direct
+          GOPRIVATE: github.com/progrium/taragen
         run: go install github.com/progrium/taragen/cmd/taragen@main
 
       - name: Build
