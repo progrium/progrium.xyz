@@ -5,8 +5,11 @@ siteDescription = "Jeff Lindsay, aka progrium. Simple tools that make computers 
 now = "🐇 getting h9 ready for a first preview";
 
 
-newsletterAction = "https://progrium.us13.list-manage.com/subscribe/post?u=0dda02db0663c0132866c08ae&id=f964b318bd";
-newsletterHoneypot = "b_0dda02db0663c0132866c08ae_f964b318bd";
+// Listmonk's public subscription form: its base URL and the list's UUID
+// (Lists → the list → UUID). The list must be public.
+newsletterHost = "https://list.progrium.io";
+newsletterList = "2d986725-cabc-4de4-81ea-294cee946cf6";
+newsletterAction = `${newsletterHost}/subscription/form`;
 
 // The footer's "edit" link points at a page's source file in this repo.
 sourceRepo = "https://github.com/progrium/progrium.xyz/blob/main";
