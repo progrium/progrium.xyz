@@ -2,8 +2,9 @@
 // "box" has a sentence above it (end of articles, /newsletter).
 (shape = "box", id = "nl-email") => {
   const fields = <>
-    <span class="hp" aria-hidden="true"><input type="text" name={newsletterHoneypot} tabindex="-1" value="" /></span>
-    <input id={id} name="EMAIL" type="email" autocomplete="email" required={true} placeholder="you@example.com" />
+    <input type="hidden" name="l" value={newsletterList} />
+    <span class="hp" aria-hidden="true"><input type="text" name="nonce" tabindex="-1" value="" autocomplete="off" /></span>
+    <input id={id} name="email" type="email" autocomplete="email" required={true} placeholder="you@example.com" />
     <button type="submit">subscribe</button>
   </>;
   if (shape === "home") return (
