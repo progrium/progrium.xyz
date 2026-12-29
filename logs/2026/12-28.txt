@@ -1,0 +1,149 @@
+📁 Everything is a file: the Unix idea behind Plan 9
+2026-12-28 · log
+
+Of the three design principles behind Plan 9, the most foundational is probably that “everything is a file system.” This, by the way, is only a shorthand for what the original paper actually said: “resources are named and accessed like files in a hierarchical file system.” But the principle is a refinement of an older Unix one: everything is a file. To understand what Plan 9 means, you first have to look at what Unix meant, how far Unix actually got, and what went wrong.
+
+## Before Unix: an API for every device
+
+Before Unix, a program that would read and write data had to use an API specific to the I/O device it was talking to. And there were many devices. You could work with disk, with tape, with card readers (as in punch cards), and a number of other now obsolete forms of storage. There was also some I/O beyond storage, like the terminal you were typing at.
+
+Each of these might have a different API. Not just different operation names, but a different structure. Some worked with specific record formats baked into the operating system, as opposed to an unstructured stream of bytes.
+
+## One interface for I/O
+
+Unix refined ideas introduced by Multics, the more complicated time-sharing system that preceded it. Multics had two that matter here. One was a hierarchical file system. The other was device-independent I/O: one API for working with all I/O devices.
+
+Those two ideas are the foundation of Unix’s “everything is a file” philosophy. You have one interface for I/O. You open a file and get a file descriptor, and on that file descriptor you read, write, and close. It’s always those same calls, whether the thing behind it is tape storage, a terminal, or a card reader.
+
+Unix also standardized on the idea that those reads and writes are unstructured streams of bytes. The application handles any structure. The kernel doesn’t care about record formats.
+
+## A conventional interface is a platform
+
+While programming languages eventually started modeling conventional operation interfaces (by way of several interpretations of object-oriented programming), it took nearly 40 years to reify the essence of what Unix discovered into a composable, reusable form. I’m talking about interfaces in the Go programming language, a language created by the same minds as Unix and Plan 9.
+
+One crown jewel of Go is its `io` package. It provides standard interfaces for read, write, close, and combinations of them. Any API that works with streams of bytes is encouraged to use them, and that turns them into a platform other tooling can build on. The exact same idea behind Unix standard I/O.
+
+For example, `io.Copy`, which copies from any reader to any writer, where a reader is anything with a `Read` method, and a writer is anything with a `Write` method. It doesn’t matter whether one side is a socket, or a file, or a compressed stream, or a memory buffer. As long as the object implements the interface, it works with everything written for that interface. This enables a small set of powerful, universal tools like `io.Copy`. It also enables free interop, where two pieces of code not specifically meant for each other just fit together like Lego pieces.
+
+For non-programmers, it’s like standardizing the cables and connectors you use to hook devices together. Imagine the world before USB. Different devices had different cables and different connectors. In the early PC days you’d buy a specialized card to give your computer that connection type, and then the cable to go with it. We still have some of that, but it used to be much worse.
+
+USB simplifies connections: at least in theory, any USB cable works with any USB device. It also means you can build on it. You get USB hubs and extenders. You get the wall adapter that turns power into USB, which any USB cable can plug into, to charge any USB device.
+
+Creating a convention lets you build on it, and it’s also intuitively simpler. *Structure and Interpretation of Computer Programs* names three major ways to manage complexity, and the second is conventional interfaces. If everything has a different interface, you get a many-to-many explosion of combinations.
+
+Now think back to before Unix, where every I/O device had its own API. That’s more complex, and it’s less interoperable. It’s less of a platform for standard tooling. Conventional interfaces are a huge (imo, underrated) idea in programming, and I/O is one of the first foundational places it was discovered and implemented, by Multics and then Unix.
+
+## One namespace
+
+The other half of “everything is a file”, next to a standard interface, is a single namespace. Think about how you map information in your head. In a GUI app with menus there’s the top-level menu, then the File menu, then submenus. That forms a hierarchy, an information architecture. Or on Windows the Device Manager is its own hierarchy in its own program you have to get to somehow. The more kinds of those you have, the more you have to remember what lives where, how to get to it, how they’re slightly different in what you can do with them.
+
+With a single namespace, everything can live under it, organized by one conventional system of names under names. We usually visualize this as a tree of files and folders. I think it’s more helpful to remember that it functions as nested *namespaces*.
+
+Unix took the Multics hierarchy further, making it a single namespace for everything, or one file tree. Once all your I/O devices work like files, you put them in that tree too. Since they aren’t normal files, they get their own sub-namespace. That’s where `/dev` comes from, short for device, where device files live.
+
+Now one system covers everything. This means one place to go, one type of name to care about (the “path”), and one set of operations to learn. Another convention that becomes a platform.
+
+Programs don’t need to know exactly what they’re working with. They just know the name and that it’s a file-shaped object. Shell commands like `cat` don’t care whether it’s reading a terminal, a pipe, a file on disk, or a file on the network.
+
+```sh
+cat notes.txt                # a file on disk
+cat /mnt/server/notes.txt    # a file on the network
+cat /dev/tty                 # the terminal
+ls | cat                     # a pipe
+```
+
+That has carried forward to every device type we’ve introduced since, at least for storage, whether it’s a file on a DVD, microSD, or USB drive. Imagine the nightmare if each had its own API. In some cases that does happen and we feel the pain. Usually, when something lines up with the standard, we get a sense of good design. Introducing something new adds complication and gives up on the platform we already have.
+
+## How the abstraction leaked
+
+In practice, Unix isn’t quite what it describes itself as. “Everything is a file” is an overstatement, and is intended as a slightly figurative one. A more accurate version might be: in Unix, many things are file-shaped, and some of them have names.
+
+The phrase describes an ideal. In the early days it was true, but by now not everything is a file and not everything works with the conventional API. The reasons are mostly historical, and other than compatibility, often not very good ones. Plan 9 shows they weren’t good reasons, because it got much closer to the ideal, resolving most of these issues, then built on it further.
+
+**1969: devices in the file tree.** Early Unix put devices under `/dev` and called them special files, or device files. The 1974 Unix paper gave the rationale: file and device I/O look alike, their names share one syntax, and devices get the same protection as files. The whole read/write permission scheme for user, group, and others applies to devices, with no separate protection system.
+
+**1973: pipes.** The pipe was the first file-like object with a file descriptor that has no name in the tree. In a way this shows the interface matters more than the namespace. The namespace is just an index into file-like objects in the system.
+
+**1979: `ioctl`.** By the end of the 70s, several versions of Unix were out in the world, being modified to suit their users. `ioctl` was the first system call that started to break the model. It was an escape hatch for adding more API calls to file-like objects, used for terminal modes and device control. Operations the normal read/write API didn’t allow.
+
+It was the first leak in the abstraction, and it has been growing ever since. Many people cite it as the reason the file model doesn’t work. Plan 9 shows that it can.
+
+**1983: BSD sockets.** There were several attempts at a networking API, and most started from the file abstraction, where a network connection gets a file descriptor. To this day sockets are based on file descriptors. Look below your language’s standard library and you’ll find the ordinary read and write system calls sending and receiving data. But then came new system calls just for sockets: `socket`, `connect`, `bind`. You don’t establish a TCP connection with the standard open call like a file.
+
+This was a real departure from the original idea, and it simply became standard. For many people it’s another example of “everything is a file” being a leaky abstraction, or not suitable beyond basic device and file I/O.
+
+**Mid-80s: `/proc`.** Around the same time as BSD sockets, Unix got `/proc`, a file tree representation of all the running processes. Originally it gave debuggers an interface for working with processes. This was actually based on an idea Multics had before Unix, and it was simply brought back. It’s notable for being a whole synthetic file tree, not just a single device file.
+
+**Late 80s onward: Plan 9 and Linux.** Plan 9 was started in the late 80s as an attempt to reinvent Unix for a modern era of graphical desktops and networking. Its authors got a second chance to refine the design. In a way it was too late, because Unix had so much momentum. About the same time, Linus Torvalds put out Linux, based on the current Unix ideas, solidifying them in history.
+
+Linux took off, inheriting `ioctl`, sockets, and `/proc`. It extended and stretched them out. For example, it got `/proc` to do more, to the point where it was doing too much, so sysfs was created. FUSE arrived as a way to extend what the file system can do without kernel changes, loosely inspired by Plan 9. In fact, Linux picked up many ideas from Plan 9, just piecemeal and without full systemic support.
+
+## How Plan 9 stayed inside the model
+
+Plan 9 does nearly everything, short of starting processes, with just the file system API, including operations that needed `ioctl` and the sockets API in Unix. Its authors proved it’s possible. It’s also more ergonomic, and better in the sense that a unified standard interface is then something you can use as a platform. The other pillars of Plan 9’s design rest on this one.
+
+Two design patterns helped resolve the supposed leaks in the abstraction that `ioctl` and sockets had to work around:
+
+### Control files
+
+Plan 9 made networking and terminals work without `ioctl` by turning those operations into file writes, through the convention of a control file. A file tree that manages some kind of resource might have a file called `ctl`. You open it and write lines to it, as if you were writing a shell command to execute.
+
+It’s still an escape hatch, but an escape hatch within the paradigm of files. The specific file system defines what commands can be written to its control file. Unlike `ioctl`, control files can be used directly from the shell without special programs. It’s also a more general escape hatch pattern, allowing different file systems to provide different control operations without needing to change the kernel.
+
+For example, killing a process in Plan 9 is a write to that process’s control file:
+
+```sh
+echo kill > /proc/123/ctl
+```
+
+### Clone files
+
+Plan 9’s answer to creating new resources more complicated than a file, like network connections, is another convention: the clone file. Each protocol directory under `/net` has one, for example `/net/tcp/clone`.
+
+Opening the clone file allocates a new connection. The file descriptor you get back is that connection’s own `ctl` file, and reading it tells you the connection’s number. That number names a new directory, say `/net/tcp/4`, holding the connection’s files, including `ctl` and `data`.
+
+```
+% ls /net/tcp/4
+/net/tcp/4/ctl
+/net/tcp/4/data
+/net/tcp/4/err
+/net/tcp/4/listen
+/net/tcp/4/local
+/net/tcp/4/remote
+/net/tcp/4/status
+```
+
+From there it’s control files again. You write a line like `connect 192.0.2.1!80` to `ctl`, then open `data` and read and write bytes. Listening works the same way with an `announce` message. Everything `socket`, `connect`, and `bind` do in Unix happens here with open, read, and write on named files.
+
+Both control files and clone files have since found their way into different parts of Linux. However, without the consistency and intentional design from the beginning, the effect has just made Linux more complicated.
+
+## From files to file trees
+
+Plan 9 is organized more at the level of the file tree. In Unix, a device file was one special file that mapped to a device. In Plan 9, several files might map to one device, concept, or area. The mouse is several files, including a `mousectl` control file. Networking is a tree of trees: under `/net` you have the various protocols, and under a protocol like TCP you have its connections.
+
+Each of these is a small file system provided by the kernel. A kernel device is now always a set of one or more files. Ordinary programs can serve file trees too, and from the outside theirs look no different from the kernel’s.
+
+The namespace you work in is assembled from these pieces. Small trees are attached and layered together at path names: the mouse and console devices land in `/dev` with others, the network stack in `/net`, the process device in `/proc`, a disk file server at the root. Several trees can be layered onto one directory, which is how `/dev` ends up holding files from many different sources.
+
+Because every piece is the same shape, the pieces are interchangeable. Anything that serves the right files can stand in for a device, whether it’s a kernel driver, a local program, or a tree from another machine. The network stack in `/net` could just as well be another computer’s.
+
+In fact, in Plan 9, one command swaps the local machine’s network stack for the one on a machine called `gateway`:
+
+```sh
+import -a gateway /net
+```
+
+This is why people, including myself, summarize Plan 9's principle as “everything is a file system” in contrast to Unix’s “everything is a file” philosophy. The everything is a file idea carries over, but now whole file systems are a composable first-class unit.
+
+## What Plan 9 proved
+
+The history matters: how Unix’s “everything is a file” principle evolved (or rather, devolved), and how, in my opinion, people didn’t work hard enough to follow it when it was still possible.
+
+With the benefit of starting over, Plan 9 took the good ideas that had evolved, like `/proc`, considered the escape hatches, like `ioctl`, generalized them, and made them work within an improved version of the original Unix paradigm. The result is a simpler, unified system that, when combined with the other two design pillars (not discussed here), is more than the sum of its parts.
+
+This is the same lesson as the USB cable. A conventional interface only becomes a platform when everything actually uses it. Every `ioctl` and every sockets call is a pre-USB device with its own connector again. One more special case that `cat`, the shell, and every other tool written for files can’t reach, requiring new specialized programs.
+
+Plan 9 kept one small interface, the same open, read, write, and close, across devices, networking, and whole file trees. So anything written for that interface works with everything behind it, the way `io.Copy` works with anything that reads or writes. This is what SICP means by conventional interfaces as a way to manage complexity. It’s not enough to just have the convention. The benefit comes from sticking to it.
+
+-- 
+https://progrium.xyz/logs/2026/12-28
