@@ -1,0 +1,7 @@
+🎙️ Interview with the inventor of webhooks
+2026-12-11 · video · https://youtu.be/z-_SKbH2ee4
+
+I joined Tom Hacohen of [Svix](https://www.svix.com) on the Scaling DevTools podcast to tell the story of how webhooks started, from my 2007 post [Web hooks to revolutionize the web](/articles/2007/web-hooks-to-revolutionize-the-web) to GitHub making them take off, and where they're going with Standard Webhooks. We also got into Localtunnel and ngrok, prototyping Docker, WebAssembly, and what AI means for standards.
+
+-- 
+https://progrium.xyz/logs/2026/12-11
