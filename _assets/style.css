@@ -339,7 +339,6 @@ iframe.vid { border: 0; cursor: auto; }
 .nl-lead { font-size: 16px; margin-bottom: 10px; }
 .nl-row { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
 .nl-row input { flex: 1 1 14em; }
-.nl .hp { position: absolute; left: -5000px; }
 
 /* ---------- projects ---------- */
 .proj-group { display: grid; gap: 18px; }
